@@ -27,6 +27,5 @@ python -m http.server 8080
 
 ## Publish
 
-Pages is served from the `main` branch root. Push changes to `main`; GitHub
-rebuilds automatically. The source of truth is the project's `github/pages/`
-staging directory; the organization publish script pushes it here.
+Pages is served from the `main` branch root. Edit `index.html`, `styles.css`
+and `app.js`, then push to `main`; GitHub rebuilds automatically.
