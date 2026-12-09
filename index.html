@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Solidify — a small systems language</title>
-  <meta name="description" content="Solidify is a small systems language with explicit memory. Its lexer, parser, macro expander, x86-64 assembler and Mach-O linker are all built from scratch.">
+  <title>Solidify — a systems language</title>
+  <meta name="description" content="Solidify is a systems language with explicit memory. Its lexer, parser, macro expander, x86-64 assembler and Mach-O linker are all built from scratch.">
   <meta name="theme-color" content="#0a0c0f">
   <link rel="canonical" href="https://solidify-lang.github.io/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <meta property="og:title" content="Solidify — a small systems language">
-  <meta property="og:description" content="A small systems language with its own x86-64 compiler and Mach-O linker, writing native macOS executables.">
+  <meta property="og:title" content="Solidify — a systems language">
+  <meta property="og:description" content="A systems language with its own x86-64 compiler and Mach-O linker, writing native macOS executables.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://solidify-lang.github.io/">
 </head>
@@ -53,9 +53,9 @@
       <div class="wrap">
         <div class="hero">
           <div class="hero-copy">
-            <p class="eyebrow"><span class="pulse"></span> v0.3 · macOS x86-64</p>
-            <h1>A small language,<br><span class="grad">compiled from scratch.</span></h1>
-            <p class="lede">Solidify has its own lexer, parser, macro expander, x86-64 assembler, and Mach-O linker. The compiler is still written in Solidity and runs in the EVM, but the output is a native macOS executable.</p>
+            <p class="eyebrow"><span class="pulse"></span> v0.5 · macOS x86-64</p>
+            <h1>A systems language,<br><span class="grad">compiled from scratch.</span></h1>
+            <p class="lede">Solidify has its own lexer, parser, macro expander, x86-64 assembler, and Mach-O linker. It now spans source modules, a standard library, checked arithmetic, and static globals. The compiler is still written in Solidity and runs in the EVM; the output is a native macOS executable.</p>
             <div class="actions">
               <a class="btn primary" href="#language">Read the language guide</a>
               <a class="btn" href="https://github.com/solidify-lang/examples">See the examples</a>
@@ -144,7 +144,7 @@ python tools/run-macho.py out/hello_world.out</code></pre>
 
         <div class="status-strip">
           <div class="status-left"><span class="status-dot"></span><strong>Native backend passing</strong></div>
-          <div class="status-right">15 compiler tests · native suite · 100 tour programs · CI on every push</div>
+          <div class="status-right">15 compiler tests · 54 native programs · 100 tour programs · CI on every push</div>
         </div>
       </div>
     </section>
@@ -154,11 +154,25 @@ python tools/run-macho.py out/hello_world.out</code></pre>
       <div class="wrap">
         <div class="section-head page-head">
           <p class="eyebrow">Language</p>
-          <h1>The language,<br><span class="grad">in one page.</span></h1>
-          <p class="lede">A C-like surface with explicit memory, tagged enums, error unions, slice views, erased generics, and hygienic macros. No exceptions, no inheritance, and no hidden control flow.</p>
+          <h1>The language,<br><span class="grad">end to end.</span></h1>
+          <p class="lede">A C-like surface with explicit memory, tagged enums, error unions, slice views, erased generics, hygienic macros, source modules, and a standard library. Checked arithmetic is the default; nothing unwinds behind your back.</p>
           <div class="actions">
             <a class="btn primary" href="https://github.com/solidify-lang/solidify/blob/main/docs/language.md">Language guide</a>
             <a class="btn" href="https://github.com/solidify-lang/solidify/blob/main/Solidify.md">Full specification</a>
+          </div>
+          <div class="pill-row" aria-label="Language areas">
+            <span class="pill">values</span>
+            <span class="pill">arrays &amp; views</span>
+            <span class="pill">bindings</span>
+            <span class="pill">functions</span>
+            <span class="pill">control flow</span>
+            <span class="pill">match</span>
+            <span class="pill">errors</span>
+            <span class="pill">macros</span>
+            <span class="pill">modules</span>
+            <span class="pill">std</span>
+            <span class="pill">intrinsics</span>
+            <span class="pill">ABI</span>
           </div>
         </div>
 
@@ -184,13 +198,14 @@ class Counter {
 
           <article class="doc-card">
             <h3>Control flow</h3>
-            <p><code>if</code>, <code>while</code> with a continuation step, half-open ranges, slice iteration and exhaustive <code>match</code>.</p>
+            <p><code>if</code>, <code>while</code> with a continuation step, <code>do while</code>, half-open ranges, indexed slice iteration and exhaustive <code>match</code>.</p>
             <pre><code data-lang="solidify">if n &gt; 0 { ... } else { ... }
 
 while cond : (i += 1) { ... }
+do { i += 1; } while i &lt; 42;
 
 for i in 0..n { ... }
-for v in xs { ... }
+for i, v in xs { ... }
 
 match tok {
     Eof =&gt; 0,
@@ -262,7 +277,7 @@ export func main() -&gt; int {
 
           <article class="doc-card wide">
             <h3>Intrinsics</h3>
-            <p>The bootstrap exposes the syscalls directly. The <code>std</code> modules will wrap these in ordinary Solidify code.</p>
+            <p>The bootstrap exposes the syscalls directly. The <code>std</code> modules wrap these in ordinary Solidify code.</p>
             <div class="table-wrap">
               <table class="mini-table">
                 <thead><tr><th>Intrinsic</th><th>Effect</th></tr></thead>
@@ -273,13 +288,349 @@ export func main() -&gt; int {
                   <tr><td><code>$peek8(p)</code> / <code>$poke8(p, b)</code></td><td>read / write one byte</td></tr>
                   <tr><td><code>$copy(dst, src, n)</code></td><td><code>rep movsb</code></td></tr>
                   <tr><td><code>$read(fd, buf, n)</code> / <code>$write(fd, buf, n)</code></td><td><code>read(2)</code> / <code>write(2)</code></td></tr>
+                  <tr><td><code>$print(s)</code> / <code>$println(s)</code></td><td>NUL-terminated output</td></tr>
                   <tr><td><code>$open(path, flags, mode)</code> / <code>$close(fd)</code></td><td><code>open(2)</code> / <code>close(2)</code></td></tr>
                   <tr><td><code>$exit(status)</code></td><td><code>exit(2)</code></td></tr>
+                  <tr><td><code>$add_wrap</code> / <code>$sub_wrap</code> / <code>$mul_wrap</code></td><td>explicit wrapping arithmetic</td></tr>
                 </tbody>
               </table>
             </div>
           </article>
         </div>
+
+        <section class="section">
+          <div class="section-head">
+            <p class="eyebrow">09 · Declarations</p>
+            <h2>Bindings, globals, and named types.</h2>
+            <p>Locals live below <code>rbp</code>. <code>static</code> declarations become global slots, initialized once before <code>main</code>.</p>
+          </div>
+          <div class="doc-grid">
+            <article class="doc-card">
+              <h3>Bindings and globals</h3>
+              <p><code>let</code> is immutable; <code>let mut</code> is not. A top-level <code>static</code> is initialized in declaration order, then read and written by name from any function.</p>
+              <pre><code data-lang="solidify">static start: int = 40;
+static label: []const byte = "answer";
+
+export func main() -&gt; int {
+    start += 2;
+    return start;
+}</code></pre>
+              <p>Static initializers run inside <code>_start</code> before the allocator exists, so keep them to constants, strings, and calls that do not allocate.</p>
+            </article>
+
+            <article class="doc-card">
+              <h3>Types, classes, interfaces</h3>
+              <p>Structs are data-only. Classes add methods. Interfaces describe a method set; <code>impl</code> supplies the body. Dispatch stays static.</p>
+              <pre><code data-lang="solidify">type Square = { side: int };
+
+interface Shape {
+    area(self) -&gt; int;
+}
+
+impl Shape for Square {
+    func area(self: *Square) -&gt; int {
+        return self.side * self.side;
+    }
+}</code></pre>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <p class="eyebrow">10 · Control flow</p>
+            <h2>Loops with an explicit step, and one with none.</h2>
+            <p><code>do</code> runs the body before testing. <code>for i, value</code> makes the index visible. <code>break</code> and <code>continue</code> run the cleanups of the scopes they leave.</p>
+          </div>
+          <div class="split">
+            <pre><code data-lang="solidify">while cond { ... }
+while cond : (i += 1) { ... }
+
+do {
+    i += 1;
+} while i &lt; 42;
+
+for i in 0..n { ... }
+for value in xs { ... }
+for i, value in xs { ... }
+
+loop {
+    if done { break; }
+}
+
+for i in 0..100 {
+    if i == 42 { break; }
+    if i % 2 == 0 { continue; }
+}</code></pre>
+            <div class="quick-notes">
+              <div class="note"><span class="note-k">01</span><p>The colon form puts the step at the end of the body, not in the condition.</p></div>
+              <div class="note"><span class="note-k">02</span><p>Over a range, both names in <code>for i, value</code> bind to the current value.</p></div>
+              <div class="note"><span class="note-k">03</span><p>Every loop has one entry and one exit. There is no loop-expression value.</p></div>
+              <div class="note"><span class="note-k">04</span><p>A <code>break</code> outside a loop traps instead of jumping into nowhere.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <p class="eyebrow">11 · Match</p>
+            <h2>Tags, integers, booleans, and one fallback.</h2>
+            <p>The subject is evaluated once. Enum arms can bind the first payload word; integer and boolean arms compare the subject directly.</p>
+          </div>
+          <div class="doc-grid">
+            <article class="doc-card">
+              <h3>Enum tags</h3>
+              <pre><code data-lang="solidify">type Token = enum {
+    Eof,
+    Number(value: int),
+};
+
+match token {
+    Eof =&gt; { return 0; },
+    Number(n) =&gt; { return n; },
+    otherwise =&gt; { return -1; },
+}</code></pre>
+              <p>A payload binding is a normal local. <code>otherwise</code> catches everything that remains.</p>
+            </article>
+
+            <article class="doc-card">
+              <h3>Integer arms</h3>
+              <pre><code data-lang="solidify">let mut label = 0;
+match code {
+    0 =&gt; { label = 10; },
+    1 =&gt; { label = 20; },
+    2 =&gt; { label = 42; },
+    otherwise =&gt; { label = -1; },
+}</code></pre>
+              <p>Numeric and boolean patterns lower to a compare and branch. There are no range patterns yet.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <p class="eyebrow">12 · Arithmetic</p>
+            <h2>Checked by default. Wrapping when you ask.</h2>
+            <p><code>+</code>, <code>-</code>, <code>*</code>, <code>/</code> and <code>%</code> trap on overflow or a zero divisor. The wrapping intrinsics are the explicit escape hatch.</p>
+          </div>
+          <div class="doc-grid">
+            <article class="doc-card">
+              <h3>Checked and wrapping</h3>
+              <pre><code data-lang="solidify">let sum = a + b;              # traps on overflow
+let diff = a - b;
+let product = a * b;
+
+let wrapped = $add_wrap(a, b);
+let wrapped2 = $sub_wrap(a, b);
+let wrapped3 = $mul_wrap(a, b);</code></pre>
+              <p>There is no silent truncation. If a value does not fit its context, the operation traps.</p>
+            </article>
+
+            <article class="doc-card">
+              <h3>Casts and bits</h3>
+              <pre><code data-lang="solidify">let small = 300 as u8;   # 44
+let wide = -1 as u32;    # 0xffffffff
+let bit = value as bool; # zero / nonzero
+
+flags &amp; mask
+flags | bit
+flags ^ toggle
+~flags
+value &lt;&lt; 3
+value &gt;&gt; 3</code></pre>
+              <p><code>as</code> masks or sign-extends to the target width. It never checks range; that is the point of writing it.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <p class="eyebrow">13 · Functions</p>
+            <h2>One calling convention, no hidden receiver.</h2>
+            <p><code>self</code> is an ordinary first parameter. Methods are static symbols named <code>Owner.method</code>. Recursion and mutual recursion both work.</p>
+          </div>
+          <div class="split">
+            <pre><code data-lang="solidify">export func fib(n: int) -&gt; int {
+    if n &lt; 2 { return n; }
+    return fib(n - 1) + fib(n - 2);
+}
+
+impl Counter {
+    func bump(self: *Counter) -&gt; int {
+        self.n += 1;
+        return self.n;
+    }
+}
+
+func pick[T](a: T, b: T) -&gt; T {
+    return b;
+}</code></pre>
+            <div class="quick-notes">
+              <div class="note"><span class="note-k">01</span><p>Arguments are pushed right-to-left. The caller drops them after the call.</p></div>
+              <div class="note"><span class="note-k">02</span><p>Parameter <code>i</code> is at <code>[rbp + 16 + 8*i]</code>; local <code>j</code> is at <code>[rbp - 8*(j+1)]</code>.</p></div>
+              <div class="note"><span class="note-k">03</span><p>Return values live in <code>rax</code>. There is no hidden return slot.</p></div>
+              <div class="note"><span class="note-k">04</span><p>Generic arguments are erased; a generic function is one implementation over words.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <p class="eyebrow">14 · Modules</p>
+            <h2>One file is one module. <code>use</code> joins them.</h2>
+            <p>The compiler is a pure EVM function and cannot read files, so the build driver expands imports before compilation. A module is included once; cycles are an error.</p>
+          </div>
+          <div class="doc-grid">
+            <article class="doc-card">
+              <h3>Importing</h3>
+              <pre><code data-lang="solidify">use "std/io";
+use "std/math";
+use "std/assert";
+
+export func main() -&gt; int {
+    print("gcd = ");
+    print_int(gcd(84, 36));
+    println("");
+    return 42;
+}</code></pre>
+              <p><code>std/...</code> resolves against the compiler's <code>std/</code> directory. Other paths resolve relative to the importing file.</p>
+            </article>
+
+            <article class="doc-card">
+              <h3>Resolution rules</h3>
+              <ul class="ticks">
+                <li><code>.sld</code> is added when the path has no suffix.</li>
+                <li>A file is textually included once per program.</li>
+                <li>Import cycles fail the build with a readable chain.</li>
+                <li><code>export</code> is documentation today; visibility is not enforced.</li>
+                <li>The expander lives in <code>tools/expand_uses.py</code>.</li>
+              </ul>
+              <p>Modules share one namespace, so top-level names must be unique across the import graph.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <p class="eyebrow">15 · Standard library</p>
+            <h2>Six modules, written in Solidify.</h2>
+            <p>No wrappers around a foreign runtime: the standard library is ordinary source compiled by the same backend.</p>
+          </div>
+          <div class="module-grid">
+            <article class="module-card">
+              <h3>std/io</h3>
+              <p>Printing without counting bytes by hand.</p>
+              <ul>
+                <li><code>print(s)</code>, <code>println(s)</code></li>
+                <li><code>print_int(n)</code></li>
+                <li><code>eprint(s)</code>, <code>eprintln(s)</code></li>
+              </ul>
+            </article>
+            <article class="module-card">
+              <h3>std/str</h3>
+              <p>NUL-terminated string helpers.</p>
+              <ul>
+                <li><code>str_len(s)</code></li>
+                <li><code>str_eq(a, b)</code></li>
+                <li><code>starts_with(s, prefix)</code></li>
+                <li><code>parse_int(s)</code></li>
+              </ul>
+            </article>
+            <article class="module-card">
+              <h3>std/math</h3>
+              <p>Small integer routines.</p>
+              <ul>
+                <li><code>abs</code>, <code>min</code>, <code>max</code></li>
+                <li><code>clamp</code>, <code>gcd</code>, <code>pow</code></li>
+                <li><code>is_prime(n)</code></li>
+              </ul>
+            </article>
+            <article class="module-card">
+              <h3>std/sort</h3>
+              <p>In-place work over integer slices.</p>
+              <ul>
+                <li><code>sort(xs)</code></li>
+                <li><code>sum(xs)</code></li>
+              </ul>
+            </article>
+            <article class="module-card">
+              <h3>std/mem</h3>
+              <p>Byte and word movement.</p>
+              <ul>
+                <li><code>mem_zero(ptr, n)</code></li>
+                <li><code>mem_copy(dst, src, n)</code></li>
+                <li><code>words_copy(dst, src, count)</code></li>
+              </ul>
+            </article>
+            <article class="module-card">
+              <h3>std/assert</h3>
+              <p>Tests and examples that fail loudly.</p>
+              <ul>
+                <li><code>assert_eq(actual, expected)</code></li>
+                <li><code>require(cond)</code> macro</li>
+              </ul>
+            </article>
+          </div>
+          <div class="chapter-note"><strong>Try it:</strong> <code>examples/library_tour.sld</code> sorts an array, checks the result, and prints it with <code>print_int</code>.</div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <p class="eyebrow">16 · Memory and ABI</p>
+            <h2>Every value is a word. Every aggregate is a pointer.</h2>
+            <p>The runtime is a bump allocator over anonymous <code>mmap</code>. There is no GC, no destructor pass, and no libc.</p>
+          </div>
+          <div class="doc-grid">
+            <article class="doc-card">
+              <h3>Runtime layout</h3>
+              <div class="table-wrap">
+                <table class="mini-table">
+                  <thead><tr><th>Value</th><th>Shape</th></tr></thead>
+                  <tbody>
+                    <tr><td>scalar</td><td>one 8-byte word</td></tr>
+                    <tr><td>array</td><td><code>[len, elem0, ...]</code></td></tr>
+                    <tr><td>slice view</td><td><code>[~len, root, start]</code></td></tr>
+                    <tr><td>struct / class</td><td>one word per field</td></tr>
+                    <tr><td>enum</td><td><code>[tag, payload0, ...]</code></td></tr>
+                    <tr><td>string literal</td><td>raw NUL-terminated bytes</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="doc-card">
+              <h3>Output</h3>
+              <p>The compiler writes a 64-bit Mach-O for macOS: six load commands, one <code>__TEXT</code> segment, and a small <code>_start</code> stub.</p>
+              <pre><code data-lang="shell">_start:
+  xor ebp, ebp
+  call main
+  mov edi, eax
+  mov eax, 0x2000001
+  syscall</code></pre>
+              <p><code>LC_MAIN</code> points at <code>_start</code>. Calls are <code>rel32</code>; data references are RIP-relative fixups.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <p class="eyebrow">17 · Edges</p>
+            <h2>The honest limits.</h2>
+            <p>Solidify is growing quickly, but the guide only promises what the backend tests.</p>
+          </div>
+          <div class="constraint-card">
+            <h3>Still experimental</h3>
+            <div class="constraint-grid">
+              <div><span class="constraint-k">floats</span><p><code>f64</code> parses and stores, but SSE arithmetic is not lowered yet.</p></div>
+              <div><span class="constraint-k">optionals</span><p><code>?T</code> uses zero as <code>none</code>; <code>Some(0)</code> is not representable.</p></div>
+              <div><span class="constraint-k">generics</span><p>Type arguments are erased; there is no per-instantiation specialization.</p></div>
+              <div><span class="constraint-k">modules</span><p>Imports are textual includes; namespaces and visibility are not enforced.</p></div>
+              <div><span class="constraint-k">dispatch</span><p><code>any Interface</code> parses, but dispatch is static today.</p></div>
+              <div><span class="constraint-k">closures</span><p>There are no nested functions, captures, or function values with state.</p></div>
+            </div>
+          </div>
+          <div class="chapter-note"><strong>Next:</strong> a type-checking pass, per-instantiation generics, real floats and optionals, and a self-hosted assembler and linker. The <a href="https://github.com/solidify-lang/solidify/blob/main/Solidify.md">specification</a> tracks the long version.</div>
+        </section>
       </div>
     </section>
 
@@ -335,18 +686,56 @@ for v in view { total += v; }</code></pre>
 after free(buffer);
 after_err log_failure();</code></pre>
           </article>
+
+          <article class="example-card">
+            <span class="tag">modules</span>
+            <h3>Source imports</h3>
+            <p>Pull in the standard library or a local module. Imports expand before compilation.</p>
+            <pre><code data-lang="solidify">use "std/io";
+use "std/math";
+
+export func main() -&gt; int {
+    print("gcd = ");
+    print_int(gcd(84, 36));
+    println("");
+    return 42;
+}</code></pre>
+          </article>
+
+          <article class="example-card">
+            <span class="tag">control</span>
+            <h3>New loops</h3>
+            <p><code>do while</code> tests after the body. Indexed iteration exposes both index and value.</p>
+            <pre><code data-lang="solidify">let mut n = 0;
+do { n += 1; } while n &lt; 42;
+
+for i, v in [10, 20, 30] {
+    total += i * v;
+}</code></pre>
+          </article>
+
+          <article class="example-card">
+            <span class="tag">arithmetic</span>
+            <h3>Checked by default</h3>
+            <p>Overflow traps. Casts are explicit, and wrapping arithmetic has its own intrinsics.</p>
+            <pre><code data-lang="solidify">let small = 300 as u8;   # 44
+let sum = a + b;         # traps on overflow
+let wrapped = $add_wrap(a, b);</code></pre>
+          </article>
         </div>
 
         <section class="section">
           <div class="section-head">
             <p class="eyebrow">Showcase</p>
-            <h2>Seven programs to start with.</h2>
+            <h2>Nine programs to start with.</h2>
           </div>
           <div class="table-wrap">
             <table class="showcase-table">
               <thead><tr><th>Program</th><th>What it shows</th></tr></thead>
               <tbody>
                 <tr><td><a href="https://github.com/solidify-lang/examples/blob/main/hello_world.sld"><code>hello_world.sld</code></a></td><td>the smallest runnable program: <code>$write</code> and an exit status</td></tr>
+                <tr><td><a href="https://github.com/solidify-lang/examples/blob/main/hello_std.sld"><code>hello_std.sld</code></a></td><td>importing <code>std/io</code> and printing a line</td></tr>
+                <tr><td><a href="https://github.com/solidify-lang/examples/blob/main/library_tour.sld"><code>library_tour.sld</code></a></td><td>modules, sort, math, strings and <code>require</code></td></tr>
                 <tr><td><a href="https://github.com/solidify-lang/examples/blob/main/fizzbuzz.sld"><code>fizzbuzz.sld</code></a></td><td>loops, branches and a helper function</td></tr>
                 <tr><td><a href="https://github.com/solidify-lang/examples/blob/main/shapes.sld"><code>shapes.sld</code></a></td><td>interfaces, <code>impl</code> blocks and static dispatch</td></tr>
                 <tr><td><a href="https://github.com/solidify-lang/examples/blob/main/enums.sld"><code>enums.sld</code></a></td><td>tagged enums, payloads and <code>match</code></td></tr>
@@ -398,6 +787,8 @@ after_err log_failure();</code></pre>
 
         <ol class="pipeline" aria-label="Compiler pipeline">
           <li><span>source.sld</span></li>
+          <li class="arrow" aria-hidden="true">→</li>
+          <li><span>Imports</span></li>
           <li class="arrow" aria-hidden="true">→</li>
           <li><span>Lexer</span></li>
           <li class="arrow" aria-hidden="true">→</li>
@@ -458,9 +849,9 @@ return   rax</code></pre>
 
           <article class="doc-card">
             <h3>Build driver</h3>
-            <p><code>tools/build-aot.ps1</code> compiles the compiler with solc 0.8.24, starts anvil, deploys <code>SolidifyAOT</code>, encodes <code>build(bytes)</code>, and calls it through JSON-RPC <code>eth_call</code>.</p>
+            <p><code>tools/expand_uses.py</code> resolves <code>use</code> imports first. Then <code>tools/build-aot.ps1</code> compiles the compiler with solc 0.8.24, starts anvil, deploys <code>SolidifyAOT</code>, encodes <code>build(bytes)</code>, and calls it through JSON-RPC <code>eth_call</code>.</p>
             <div class="flow">
-              <span>forge build</span><i>→</i><span>anvil</span><i>→</i><span>eth_call</span><i>→</i><span>bytes</span>
+              <span>imports</span><i>→</i><span>forge build</span><i>→</i><span>anvil</span><i>→</i><span>bytes</span>
             </div>
             <p>The result is cached by source hash. Use <code>-NoCache</code> after changing the compiler.</p>
           </article>
@@ -472,7 +863,7 @@ return   rax</code></pre>
               <table class="mini-table">
                 <tbody>
                   <tr><td><code>forge test</code></td><td>15 compiler unit tests</td></tr>
-                  <tr><td><code>test-aot.ps1</code></td><td>every native test returns 42</td></tr>
+                  <tr><td><code>test-aot.ps1</code></td><td>54 native programs</td></tr>
                   <tr><td><code>test-tour.ps1</code></td><td>all 100 tour programs</td></tr>
                   <tr><td><code>parser-diff.ps1</code></td><td>native parser histogram</td></tr>
                   <tr><td><code>check-macho.ps1</code></td><td>header, sections, entry point</td></tr>
@@ -491,7 +882,7 @@ return   rax</code></pre>
         <div class="section-head page-head">
           <p class="eyebrow">Roadmap</p>
           <h1>Working, and<br><span class="grad">still early.</span></h1>
-          <p class="lede">The native backend is real and tested. What comes next is a standard library, a type checker, and a self-hosted assembler and linker.</p>
+          <p class="lede">The native backend is real and tested, and the standard library now ships with the compiler. What comes next is a type checker and a self-hosted assembler and linker.</p>
           <div class="actions">
             <a class="btn primary" href="https://github.com/solidify-lang/solidify/blob/main/Solidify.md#113-self-hosting-roadmap">Roadmap in the spec</a>
             <a class="btn" href="https://github.com/solidify-lang/solidify/issues">Issues</a>
@@ -512,6 +903,8 @@ return   rax</code></pre>
                 <li>error unions, <code>raise</code>, <code>rescue</code>, <code>after</code> / <code>after_err</code></li>
                 <li>generics by type-argument erasure</li>
                 <li>hygienic macros with block arguments</li>
+                <li>source modules and a six-module standard library</li>
+                <li>checked arithmetic, explicit casts, <code>do while</code>, indexed <code>for</code>, and integer <code>match</code></li>
                 <li>Mach-O x86-64 with <code>LC_MAIN</code></li>
               </ul>
             </div>
@@ -519,12 +912,12 @@ return   rax</code></pre>
           <li class="next">
             <span class="when">Next</span>
             <div>
-              <h3>Standard library and safety</h3>
+              <h3>Type system and safety</h3>
               <p>The missing layers between a compiler and a usable language.</p>
               <ul class="ticks">
-                <li><code>std/os</code>, <code>std/mem</code>, <code>std/str</code>, <code>std/io</code></li>
                 <li>a type-checking pass: interface conformance, error sets, literal fit</li>
                 <li>per-instantiation generics and static specialization</li>
+                <li>real optionals, tuples, and floating-point arithmetic</li>
                 <li>the native parser's remaining grammar</li>
               </ul>
             </div>

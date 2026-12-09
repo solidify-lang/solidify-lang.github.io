@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const BASE_TITLE = 'Solidify — a small systems language';
+  const BASE_TITLE = 'Solidify — a systems language';
   const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
   const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
   const names = tabs.map(tab => tab.dataset.tab);
@@ -79,10 +79,10 @@
     'type', 'enum', 'match', 'impl', 'class', 'interface', 'errors', 'raise',
     'rescue', 'after_err', 'after', 'macro', 'quote', 'unquote', 'use', 'static',
     'as', 'and', 'or', 'not', 'loop', 'break', 'continue', 'otherwise', 'self',
-    'const', 'true', 'false', 'none'
+    'const', 'true', 'false', 'none', 'do', 'any', 'extern', 'void'
   ].join('|');
 
-  const TYPES = 'int|u8|u32|u64|usize|f64|bool|byte|void|str';
+  const TYPES = 'int|uint|u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64|bool|byte|void|str';
 
   const TOKEN = new RegExp(
     String.raw`(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|\b(${KEYWORDS})\b|\b(${TYPES})\b|(\$[A-Za-z_]\w*)|\b(0x[0-9a-fA-F]+|\d+)\b`,
