@@ -286,6 +286,8 @@ export func main() -&gt; int {
                   <tr><td><code>$push(a, v)</code></td><td>copy with one more word</td></tr>
                   <tr><td><code>$len(a)</code></td><td>length of an array or view</td></tr>
                   <tr><td><code>$peek8(p)</code> / <code>$poke8(p, b)</code></td><td>read / write one byte</td></tr>
+                  <tr><td><code>$peek32(p)</code> / <code>$poke32(p, v)</code></td><td>read / write a 32-bit word, little-endian</td></tr>
+                  <tr><td><code>$peek64(p)</code> / <code>$poke64(p, v)</code></td><td>read / write a full 64-bit word</td></tr>
                   <tr><td><code>$copy(dst, src, n)</code></td><td><code>rep movsb</code></td></tr>
                   <tr><td><code>$read(fd, buf, n)</code> / <code>$write(fd, buf, n)</code></td><td><code>read(2)</code> / <code>write(2)</code></td></tr>
                   <tr><td><code>$print(s)</code> / <code>$println(s)</code></td><td>NUL-terminated output</td></tr>
@@ -513,7 +515,7 @@ export func main() -&gt; int {
         <section class="section">
           <div class="section-head">
             <p class="eyebrow">15 · Standard library</p>
-            <h2>Six modules, written in Solidify.</h2>
+            <h2>Seven modules, written in Solidify.</h2>
             <p>No wrappers around a foreign runtime: the standard library is ordinary source compiled by the same backend.</p>
           </div>
           <div class="module-grid">
@@ -560,6 +562,7 @@ export func main() -&gt; int {
                 <li><code>mem_zero(ptr, n)</code></li>
                 <li><code>mem_copy(dst, src, n)</code></li>
                 <li><code>words_copy(dst, src, count)</code></li>
+                <li><code>std/buf</code>: growable byte buffer</li>
               </ul>
             </article>
             <article class="module-card">
@@ -903,7 +906,8 @@ return   rax</code></pre>
                 <li>error unions, <code>raise</code>, <code>rescue</code>, <code>after</code> / <code>after_err</code></li>
                 <li>generics by type-argument erasure</li>
                 <li>hygienic macros with block arguments</li>
-                <li>source modules and a six-module standard library</li>
+                <li>source modules and a seven-module standard library</li>
+                <li>a Solidify-written translator whose Mach-O output is byte-identical to the bootstrap</li>
                 <li>checked arithmetic, explicit casts, <code>do while</code>, indexed <code>for</code>, and integer <code>match</code></li>
                 <li>Mach-O x86-64 with <code>LC_MAIN</code></li>
               </ul>
@@ -928,7 +932,7 @@ return   rax</code></pre>
               <h3>Self-hosting and the EVM profile</h3>
               <p>The long-term goal: the compiler written in the language it compiles.</p>
               <ul class="ticks">
-                <li>assembler and linker written in <code>.sld</code></li>
+                <li>full-AST codegen in <code>.sld</code> (assembler, linker and subset translator are done)</li>
                 <li>byte-identical <code>.out</code> output</li>
                 <li>self-hosted compiler</li>
                 <li>Solidify-native EVM profile with explicit <code>$</code> state intrinsics</li>
