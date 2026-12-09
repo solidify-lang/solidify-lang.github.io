@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Solidify — a small systems language</title>
-  <meta name="description" content="Solidify is a small systems language with an explicit memory model and a from-scratch toolchain: its own lexer, parser, macro expander, x86-64 assembler and Mach-O linker.">
+  <meta name="description" content="Solidify is a small systems language with explicit memory. Its lexer, parser, macro expander, x86-64 assembler and Mach-O linker are all built from scratch.">
   <meta name="theme-color" content="#0a0c0f">
   <link rel="canonical" href="https://solidify-lang.github.io/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <meta property="og:title" content="Solidify — a small systems language">
-  <meta property="og:description" content="Explicit memory. Native code. A from-scratch x86-64 compiler and Mach-O linker for macOS.">
+  <meta property="og:description" content="A small systems language with its own x86-64 compiler and Mach-O linker, writing native macOS executables.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://solidify-lang.github.io/">
 </head>
@@ -53,18 +53,18 @@
       <div class="wrap">
         <div class="hero">
           <div class="hero-copy">
-            <p class="eyebrow"><span class="pulse"></span> v0.3 · Mach-O x86-64</p>
-            <h1>Explicit memory.<br><span class="grad">Native code.</span></h1>
-            <p class="lede">Solidify is a small systems language with a from-scratch toolchain: its own lexer, parser, macro expander, x86-64 assembler and Mach-O linker. No LLVM. No GCC. No hidden runtime.</p>
+            <p class="eyebrow"><span class="pulse"></span> v0.3 · macOS x86-64</p>
+            <h1>A small language,<br><span class="grad">compiled from scratch.</span></h1>
+            <p class="lede">Solidify has its own lexer, parser, macro expander, x86-64 assembler, and Mach-O linker. The compiler is still written in Solidity and runs in the EVM, but the output is a native macOS executable.</p>
             <div class="actions">
-              <a class="btn primary" href="#language">Explore the language</a>
-              <a class="btn" href="https://github.com/solidify-lang/examples">Browse examples</a>
+              <a class="btn primary" href="#language">Read the language guide</a>
+              <a class="btn" href="https://github.com/solidify-lang/examples">See the examples</a>
             </div>
             <dl class="stats">
               <div><dt>100</dt><dd>tour programs</dd></div>
               <div><dt>8</dt><dd>bytes per word</dd></div>
               <div><dt>0</dt><dd>external backends</dd></div>
-              <div><dt>42</dt><dd>passing exit code</dd></div>
+              <div><dt>42</dt><dd>success exit code</dd></div>
             </dl>
           </div>
 
@@ -83,15 +83,15 @@
                 <span class="ok">exit 0</span>
               </div>
             </div>
-            <div class="code-caption">One <code>_start</code> stub. One syscall. No runtime to bootstrap.</div>
+            <div class="code-caption">The <code>_start</code> stub calls <code>main</code> and exits with its return value.</div>
           </div>
         </div>
 
         <div class="feature-grid">
           <article class="feature">
             <span class="fnum">01</span>
-            <h3>No invisible work</h3>
-            <p>No garbage collector, hidden allocations, implicit conversions or destructors. What you write is what runs.</p>
+            <h3>Nothing hidden</h3>
+            <p>There is no garbage collector, no implicit conversion, and no destructor. What you write is what runs.</p>
           </article>
           <article class="feature">
             <span class="fnum">02</span>
@@ -101,7 +101,7 @@
           <article class="feature">
             <span class="fnum">03</span>
             <h3>Word-sized data</h3>
-            <p>Scalars, fields, array elements and enum payloads are one 8-byte word. Layout stays obvious.</p>
+            <p>Scalars, fields, array elements and enum payloads are one 8-byte word. The layout is easy to follow.</p>
           </article>
           <article class="feature">
             <span class="fnum">04</span>
@@ -115,8 +115,8 @@
           </article>
           <article class="feature">
             <span class="fnum">06</span>
-            <h3>One obvious lowering</h3>
-            <p>Every construct maps to a small, documented x86-64 sequence. The ABI fits on one page.</p>
+            <h3>One lowering per construct</h3>
+            <p>Each construct maps to a short, documented x86-64 sequence, and the ABI fits on a single page.</p>
           </article>
         </div>
 
@@ -124,7 +124,7 @@
           <div class="section-head">
             <p class="eyebrow">Start here</p>
             <h2>Build the compiler, then a binary.</h2>
-            <p>Windows PowerShell, Python 3 with <code>unicorn</code>, and the native toolchain. One script downloads Foundry and solc 0.8.24.</p>
+            <p>You need Windows PowerShell and Python 3 with <code>unicorn</code>. The install script fetches Foundry and solc 0.8.24.</p>
           </div>
           <div class="split">
             <pre><code data-lang="shell">git clone https://github.com/solidify-lang/solidify
@@ -143,7 +143,7 @@ python tools/run-macho.py out/hello_world.out</code></pre>
         </section>
 
         <div class="status-strip">
-          <div class="status-left"><span class="status-dot"></span><strong>Native backend green</strong></div>
+          <div class="status-left"><span class="status-dot"></span><strong>Native backend passing</strong></div>
           <div class="status-right">15 compiler tests · native suite · 100 tour programs · CI on every push</div>
         </div>
       </div>
@@ -154,8 +154,8 @@ python tools/run-macho.py out/hello_world.out</code></pre>
       <div class="wrap">
         <div class="section-head page-head">
           <p class="eyebrow">Language</p>
-          <h1>Small surface.<br><span class="grad">Sharp edges.</span></h1>
-          <p class="lede">A C-like surface with explicit memory, tagged enums, error unions, real slice views, erased generics and hygienic macros. No inheritance, no exceptions, no hidden control flow.</p>
+          <h1>The language,<br><span class="grad">in one page.</span></h1>
+          <p class="lede">A C-like surface with explicit memory, tagged enums, error unions, slice views, erased generics, and hygienic macros. No exceptions, no inheritance, and no hidden control flow.</p>
           <div class="actions">
             <a class="btn primary" href="https://github.com/solidify-lang/solidify/blob/main/docs/language.md">Language guide</a>
             <a class="btn" href="https://github.com/solidify-lang/solidify/blob/main/Solidify.md">Full specification</a>
@@ -288,8 +288,8 @@ export func main() -&gt; int {
       <div class="wrap">
         <div class="section-head page-head">
           <p class="eyebrow">Examples</p>
-          <h1>Proof, not promises.</h1>
-          <p class="lede">Every program is self-checking: <code>main</code> returns <code>42</code> when its assertions hold and a small diagnostic value otherwise. The tour covers one feature per file.</p>
+          <h1>Programs that<br><span class="grad">check themselves.</span></h1>
+          <p class="lede">Every program returns <code>42</code> from <code>main</code> when its checks pass, and a small diagnostic value when they don't. The tour has one feature per file.</p>
           <div class="actions">
             <a class="btn primary" href="https://github.com/solidify-lang/examples">Examples repository</a>
             <a class="btn" href="https://github.com/solidify-lang/examples/blob/main/tour/README.md">Tour index</a>
@@ -388,8 +388,8 @@ after_err log_failure();</code></pre>
       <div class="wrap">
         <div class="section-head page-head">
           <p class="eyebrow">Internals</p>
-          <h1>No borrowed backend.</h1>
-          <p class="lede">The bootstrap compiler is a Solidity contract. It returns executable bytes, a string table, fixups and diagnostics. A local driver writes the Mach-O and runs it.</p>
+          <h1>From source<br><span class="grad">to Mach-O.</span></h1>
+          <p class="lede">The bootstrap compiler is a Solidity contract. It returns executable bytes, a string table, fixups, and diagnostics; a local driver writes the Mach-O and runs it.</p>
           <div class="actions">
             <a class="btn primary" href="https://github.com/solidify-lang/solidify/blob/main/docs/how-it-works.md">Architecture guide</a>
             <a class="btn" href="https://github.com/solidify-lang/solidify/tree/main/src">Browse <code>src/</code></a>
@@ -490,8 +490,8 @@ return   rax</code></pre>
       <div class="wrap">
         <div class="section-head page-head">
           <p class="eyebrow">Roadmap</p>
-          <h1>Bootstrapped.<br><span class="grad">Not finished.</span></h1>
-          <p class="lede">The native backend is real and tested. The next layers are the standard modules, a type checker, and a self-hosted assembler and linker.</p>
+          <h1>Working, and<br><span class="grad">still early.</span></h1>
+          <p class="lede">The native backend is real and tested. What comes next is a standard library, a type checker, and a self-hosted assembler and linker.</p>
           <div class="actions">
             <a class="btn primary" href="https://github.com/solidify-lang/solidify/blob/main/Solidify.md#113-self-hosting-roadmap">Roadmap in the spec</a>
             <a class="btn" href="https://github.com/solidify-lang/solidify/issues">Issues</a>

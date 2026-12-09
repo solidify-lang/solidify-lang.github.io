@@ -812,12 +812,19 @@ pre:hover .copy-btn, pre:focus-within .copy-btn, .copy-btn:focus-visible { opaci
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
   .status-strip { flex-direction: column; align-items: flex-start; }
   .timeline { padding-left: 20px; }
-  .timeline li { grid-template-columns: 1fr; gap: 4px; }
+  .timeline > li { grid-template-columns: 1fr; gap: 4px; }
   .timeline .when { padding-top: 0; }
   .footer-inner { flex-direction: column; align-items: flex-start; }
   .gh-link span { display: none; }
   .gh-link { padding: 8px 10px; }
   .tab { padding: 8px 12px; }
+}
+
+@media (max-width: 480px) {
+  .tabs {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
