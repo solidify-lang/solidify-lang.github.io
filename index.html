@@ -53,7 +53,7 @@
       <div class="wrap">
         <div class="hero">
           <div class="hero-copy">
-            <p class="eyebrow"><span class="pulse"></span> v0.6 · macOS x86-64</p>
+            <p class="eyebrow"><span class="pulse"></span> v0.7 · macOS x86-64</p>
             <h1>A systems language,<br><span class="grad">compiled from scratch.</span></h1>
             <p class="lede">Solidify's compiler — lexer, parser, checker, macro expander, assembler, linker — is written from scratch. The language has modules, a standard library, checked arithmetic, and static globals. The compiler itself still runs as a Solidity contract in the EVM; what it hands back is a native macOS executable.</p>
             <div class="actions">
@@ -135,7 +135,7 @@ powershell -NoProfile -File tools/build-aot.ps1 -Files examples/hello_world.sld
 python tools/run-macho.py out/hello_world.out</code></pre>
             <div class="quick-notes">
               <div class="note"><span class="note-k">01</span><p>Clone the compiler and install the pinned toolchain.</p></div>
-              <div class="note"><span class="note-k">02</span><p>Run the 27 compiler tests — parser, checker, macros, Mach-O — with the local solc.</p></div>
+              <div class="note"><span class="note-k">02</span><p>Run the 29 compiler tests — parser, checker, macros, Mach-O — with the local solc.</p></div>
               <div class="note"><span class="note-k">03</span><p>Compile a source file through the EVM and write a Mach-O.</p></div>
               <div class="note"><span class="note-k">04</span><p>Execute it under the test emulator, or natively on macOS.</p></div>
             </div>
@@ -144,7 +144,7 @@ python tools/run-macho.py out/hello_world.out</code></pre>
 
         <div class="status-strip">
           <div class="status-left"><span class="status-dot"></span><strong>Native backend passing</strong></div>
-          <div class="status-right">27 compiler tests · 57 native programs · 100 tour programs · CI on every push</div>
+          <div class="status-right">29 compiler tests · 57 native programs · 100 tour programs · CI on every push</div>
         </div>
       </div>
     </section>
@@ -624,7 +624,7 @@ export func main() -&gt; int {
           <div class="constraint-card">
             <h3>Still experimental</h3>
             <div class="constraint-grid">
-              <div><span class="constraint-k">floats</span><p><code>f64</code> parses and stores, but SSE arithmetic is not lowered yet.</p></div>
+              <div><span class="constraint-k">floats</span><p><code>f64</code> arithmetic is lowered to SSE; the standard library has no float formatting yet.</p></div>
               <div><span class="constraint-k">optionals</span><p><code>?T</code> uses zero as <code>none</code>; <code>Some(0)</code> is not representable.</p></div>
               <div><span class="constraint-k">generics</span><p>Type arguments are erased; there is no per-instantiation specialization.</p></div>
               <div><span class="constraint-k">modules</span><p>Imports are textual includes; namespaces and visibility are not enforced.</p></div>
@@ -956,7 +956,7 @@ return   rax</code></pre>
             <div class="table-wrap">
               <table class="mini-table">
                 <tbody>
-                  <tr><td><code>forge test</code></td><td>27 compiler tests, checker included</td></tr>
+                  <tr><td><code>forge test</code></td><td>29 compiler tests, checker included</td></tr>
                   <tr><td><code>test-aot.ps1</code></td><td>57 native programs, all returning 42</td></tr>
                   <tr><td><code>test-tour.ps1</code></td><td>all 100 tour programs</td></tr>
                   <tr><td><code>parser-diff.ps1</code></td><td>native parser histogram</td></tr>
@@ -1001,6 +1001,7 @@ return   rax</code></pre>
                 <li>a Solidify-written translator whose Mach-O output is byte-identical to the bootstrap</li>
                 <li>checked arithmetic, explicit casts, <code>do while</code>, indexed <code>for</code>, and integer <code>match</code></li>
                 <li>a checking pass on every build — undefined names, bad calls, wrong argument counts, plain type mismatches</li>
+                <li>binary64 floats, bounds-checked indexing, and the full set of compound assignments</li>
                 <li>a TCP key-value database written in Solidify, with rate limits and flood caps</li>
                 <li>Mach-O x86-64 with <code>LC_MAIN</code></li>
               </ul>

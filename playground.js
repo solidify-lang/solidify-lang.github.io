@@ -1383,7 +1383,7 @@ class Interp {
     if (node.text !== '=') {
       const cur = loc.get();
       const op = node.text.slice(0, -1);
-      v = this.arith(op, cur, v);
+      v = this.applyBinary(op, cur, v);
     }
     loc.set(v);
   }
@@ -1585,6 +1585,7 @@ class Interp {
   }
 
   castValue(v, ty) {
+    if (ty === 'f32' || ty === 'f64') return this.toNum(v);
     if (typeof v === 'number') v = BigInt(Math.trunc(v));
     else v = asWord(v);
     switch (ty) {
@@ -1678,6 +1679,10 @@ class Interp {
     }
     const a = this.evalExpr(node.a, frame);
     const b = this.evalExpr(node.b, frame);
+    return this.applyBinary(op, a, b);
+  }
+
+  applyBinary(op, a, b) {
     if (typeof a === 'number' || typeof b === 'number') {
       const x = this.toNum(a);
       const y = this.toNum(b);
