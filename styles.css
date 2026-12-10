@@ -140,6 +140,8 @@ pre::-webkit-scrollbar-track { background: transparent; }
 }
 .brand:hover { color: var(--text); }
 .brand .mark { color: var(--accent); }
+.brand-logo { width: 26px; height: 26px; border-radius: 6px; display: block; }
+.brand-logo.small { width: 16px; height: 16px; border-radius: 4px; }
 
 .mark { width: 22px; height: 22px; display: block; }
 
