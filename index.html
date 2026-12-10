@@ -33,6 +33,7 @@
         <button class="tab" role="tab" id="tab-language" aria-controls="panel-language" aria-selected="false" data-tab="language">Language</button>
         <button class="tab" role="tab" id="tab-examples" aria-controls="panel-examples" aria-selected="false" data-tab="examples">Examples</button>
         <button class="tab" role="tab" id="tab-playground" aria-controls="panel-playground" aria-selected="false" data-tab="playground">Playground</button>
+        <button class="tab" role="tab" id="tab-gate" aria-controls="panel-gate" aria-selected="false" data-tab="gate">Gate</button>
         <button class="tab" role="tab" id="tab-internals" aria-controls="panel-internals" aria-selected="false" data-tab="internals">Internals</button>
         <button class="tab" role="tab" id="tab-roadmap" aria-controls="panel-roadmap" aria-selected="false" data-tab="roadmap">Roadmap</button>
       </nav>
@@ -825,6 +826,48 @@ let wrapped = $add_wrap(a, b);</code></pre>
       </div>
     </section>
 
+    <!-- ============================== GATE ============================== -->
+    <section class="panel" id="panel-gate" role="tabpanel" aria-labelledby="tab-gate" tabindex="0" hidden>
+      <div class="wrap">
+        <div class="gate-card">
+          <svg class="gate-logo" viewBox="0 0 120 120" role="img" aria-label="Solidity logo">
+            <title>Solidity</title>
+            <polygon points="60,8 8,52 42,52 54,28" fill="#3d4a63"></polygon>
+            <polygon points="60,8 112,52 78,52 66,28" fill="#2c3648"></polygon>
+            <polygon points="54,28 66,28 78,52 42,52" fill="#232b3d"></polygon>
+            <polygon points="8,52 42,52 60,112" fill="#566b87"></polygon>
+            <polygon points="112,52 78,52 60,112" fill="#46536e"></polygon>
+            <polygon points="42,52 78,52 60,112" fill="#39465e"></polygon>
+          </svg>
+          <h2>Proof-of-work gate</h2>
+          <p class="gate-sub">Difficulty <strong>2</strong> — find a nonce so the SHA-256 of the challenge starts with <code>00</code>.</p>
+          <div class="gate-challenge"><code>solidify-lang.github.io:pow-gate:v1:</code><span id="gate-cur">nonce</span></div>
+          <div class="gate-actions">
+            <button id="gate-mine" class="btn primary" type="button">Mine</button>
+            <button id="gate-reset" class="btn" type="button" hidden>Reset</button>
+            <span id="gate-status" class="gate-status">ready</span>
+          </div>
+          <div class="gate-stats">
+            <div><span class="gate-k">tries</span><span id="gate-tries">0</span></div>
+            <div><span class="gate-k">rate</span><span id="gate-rate">0 h/s</span></div>
+          </div>
+          <div class="gate-bar-wrap"><div id="gate-bar" class="gate-bar"></div></div>
+          <div class="gate-hashrow"><span class="gate-k">hash</span><code id="gate-hash">—</code></div>
+          <div id="gate-secret" class="gate-secret" hidden>
+            <h3>Gate open</h3>
+            <p>You did the work — <span id="gate-secret-tries">0</span> hashes later. There's nothing behind this gate but the satisfaction, and the proof:</p>
+            <table class="gate-proof">
+              <tbody>
+                <tr><td>nonce</td><td><code id="gate-nonce"></code></td></tr>
+                <tr><td>sha256</td><td><code id="gate-foundhash"></code></td></tr>
+              </tbody>
+            </table>
+            <p class="gate-note">At difficulty 2 this takes a blink. The same gate at diff 20 would take longer than the heat death of your laptop battery — which is rather the point of proof of work.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============================== INTERNALS ============================== -->
     <section class="panel" id="panel-internals" role="tabpanel" aria-labelledby="tab-internals" tabindex="0" hidden>
       <div class="wrap">
@@ -1025,5 +1068,6 @@ return   rax</code></pre>
 
   <script src="app.js"></script>
   <script src="playground.js"></script>
+  <script src="gate.js"></script>
 </body>
 </html>
