@@ -32,6 +32,7 @@
         <button class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">Overview</button>
         <button class="tab" role="tab" id="tab-language" aria-controls="panel-language" aria-selected="false" data-tab="language">Language</button>
         <button class="tab" role="tab" id="tab-examples" aria-controls="panel-examples" aria-selected="false" data-tab="examples">Examples</button>
+        <button class="tab" role="tab" id="tab-playground" aria-controls="panel-playground" aria-selected="false" data-tab="playground">Playground</button>
         <button class="tab" role="tab" id="tab-internals" aria-controls="panel-internals" aria-selected="false" data-tab="internals">Internals</button>
         <button class="tab" role="tab" id="tab-roadmap" aria-controls="panel-roadmap" aria-selected="false" data-tab="roadmap">Roadmap</button>
       </nav>
@@ -775,6 +776,55 @@ let wrapped = $add_wrap(a, b);</code></pre>
       </div>
     </section>
 
+    <!-- ============================== PLAYGROUND ============================== -->
+    <section class="panel" id="panel-playground" role="tabpanel" aria-labelledby="tab-playground" tabindex="0" hidden>
+      <div class="wrap pg-wrap">
+        <div class="pg-toolbar">
+          <select id="pg-preset" class="pg-select" aria-label="Example program">
+            <option value="hello">Hello, world</option>
+            <option value="stdio">std/io hello</option>
+            <option value="fizzbuzz">FizzBuzz</option>
+            <option value="fib">Fibonacci</option>
+            <option value="library">Library tour</option>
+            <option value="shapes">Classes and impl</option>
+          </select>
+          <button id="pg-run" class="btn primary" type="button">Run</button>
+          <button id="pg-clear" class="btn" type="button">Clear output</button>
+          <button id="pg-fdec" class="btn pg-fontbtn" type="button" aria-label="Smaller font">A−</button>
+          <button id="pg-finc" class="btn pg-fontbtn" type="button" aria-label="Larger font">A+</button>
+        </div>
+
+        <div class="pg-main">
+          <div class="pg-shell" id="pg-shell">
+            <div class="pg-gutter" id="pg-gutter" aria-hidden="true"></div>
+            <div class="pg-editor-wrap">
+              <pre class="pg-pre" id="pg-pre" aria-hidden="true"><code id="pg-hl"></code></pre>
+              <textarea id="pg-editor" class="pg-editor" spellcheck="false" aria-label="Solidify code editor"></textarea>
+            </div>
+            <div id="pg-ac" class="pg-ac" hidden></div>
+          </div>
+
+          <div class="pg-side">
+            <pre class="pg-out" id="pg-out"></pre>
+          </div>
+        </div>
+
+        <div class="pg-statusbar">
+          <span id="pg-pos">Ln 1, Col 1</span>
+          <span class="pg-keys">Ctrl+Enter run · Tab completes</span>
+          <span id="pg-status" class="pg-status">ready</span>
+        </div>
+
+        <div class="chapter-note">
+          <strong>Good to know:</strong> this runs an interpreter, not the Mach-O compiler, so
+          the usual tour programs work but a few things don't: file and network access,
+          sockets, and unbounded loops (there's a step limit). Macros expand, but keep them
+          simple. Programs that trap — overflow, bad index, division by zero — stop with an
+          error here too, just like a real build.
+        </div>
+      </div>
+    </section>
+
     <!-- ============================== INTERNALS ============================== -->
     <section class="panel" id="panel-internals" role="tabpanel" aria-labelledby="tab-internals" tabindex="0" hidden>
       <div class="wrap">
@@ -974,5 +1024,6 @@ return   rax</code></pre>
   </footer>
 
   <script src="app.js"></script>
+  <script src="playground.js"></script>
 </body>
 </html>
