@@ -18,6 +18,8 @@
   --pink: #ff8fa8;
   --red: #ff7b7b;
   --radius: 16px;
+  --editor-font: 13px;
+  --editor-line: 21px;
   --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
@@ -240,6 +242,19 @@ html { -webkit-text-size-adjust: 100%; }
 .platform-tab { padding: 8px 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: .88rem; font-weight: 600; }
 .platform-tab.active { background: rgba(255,184,119,.13); border-color: var(--warm); color: var(--warm-soft); }
 .platform-panel[hidden] { display: none; }
+.mobile-only { display: none; }
+.foot-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.foot-btns .btn.small { padding: 6px 9px; font-size: .74rem; }
+body.compact .ide-topbar { height: 44px; }
+body.compact .tabbar { height: 30px; }
+body.compact .tab { padding: 0 10px; font-size: .74rem; }
+body.compact .editor, body.compact .hl-pre { padding: 8px 10px; }
+body.compact .gutter { width: 38px; padding: 8px 8px 8px 0; }
+body.compact .console { height: 140px; }
+body.compact .console-head { padding: 5px 10px; }
+body.compact .console-body { padding: 8px 10px; font-size: .76rem; }
+body.compact .statusbar { height: 24px; }
+body.compact .ide-topbar .btn.small { padding: 6px 8px; font-size: .74rem; }
 .ide-page header { flex: none; }
 .ide-topbar {
   height: 52px; display: flex; align-items: center; gap: 14px;
@@ -281,13 +296,13 @@ html { -webkit-text-size-adjust: 100%; }
 .editor-shell { flex: 1; min-height: 0; display: flex; background: #0c1119; position: relative; }
 .gutter {
   flex: none; width: 54px; padding: 14px 10px 14px 0; text-align: right;
-  color: #46546a; font-family: var(--mono); font-size: 13px; line-height: 21px;
+  color: #46546a; font-family: var(--mono); font-size: var(--editor-font); line-height: var(--editor-line);
   overflow: hidden; user-select: none; background: #0a0f16; border-right: 1px solid var(--line-soft);
 }
 .editor-wrap { position: relative; flex: 1; min-width: 0; }
 .hl-pre, .editor {
   position: absolute; inset: 0; margin: 0; padding: 14px 18px;
-  font-family: var(--mono); font-size: 13px; line-height: 21px;
+  font-family: var(--mono); font-size: var(--editor-font); line-height: var(--editor-line);
   white-space: pre; overflow: auto; tab-size: 4; border: 0;
 }
 .hl-pre { pointer-events: none; color: #cdd8e6; z-index: 1; }
@@ -332,9 +347,15 @@ html { -webkit-text-size-adjust: 100%; }
   .ide-topbar .btn.small { padding: 8px 10px; }
   .file-select { max-width: 30vw; }
   .shortcuts { display: none; }
-  .editor, .hl-pre { font-size: 16px; line-height: 24px; }
-  .gutter { font-size: 16px; line-height: 24px; width: 48px; }
-  .statusbar { gap: 10px; font-size: .68rem; }
+  :root { --editor-font: 14px; --editor-line: 21px; }
+  .editor, .hl-pre { padding: 10px 12px; }
+  .gutter { width: 42px; padding: 10px 8px 10px 0; }
+  .hide-mobile { display: none !important; }
+  .mobile-only { display: flex; }
+  .ide-topbar { height: 46px; padding-top: 0; }
+  .console { height: 150px; }
+  .tabbar { height: 34px; }
+  .statusbar { height: 26px; gap: 10px; font-size: .68rem; }
   .ac { width: min(290px, 84vw); }
 }
 @media (max-width: 620px) {

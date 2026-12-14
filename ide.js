@@ -22,12 +22,41 @@
   const backdrop = $('ide-backdrop');
   const picker = $('ide-pick');
   const STORE = 'solidify-studio-v1';
+  const FONT_KEY = 'solidify-studio-font';
+  const COMPACT_KEY = 'solidify-studio-compact';
 
   const originals = (window.SolidifyPrograms || []).map((p) => ({ name: p.name, code: p.code }));
   let files = {};
   let open = [];
   let active = null;
   let running = false;
+  let fontPx = null;
+  let compact = false;
+
+  try {
+    const savedFont = parseInt(store.getItem(FONT_KEY), 10);
+    if (!isNaN(savedFont) && savedFont >= 10 && savedFont <= 22) fontPx = savedFont;
+  } catch (e) {}
+  if (fontPx === null) fontPx = window.innerWidth <= 900 ? 14 : 13;
+  try { compact = store.getItem(COMPACT_KEY) === '1'; } catch (e) {}
+
+  function applyView() {
+    document.documentElement.style.setProperty('--editor-font', fontPx + 'px');
+    document.documentElement.style.setProperty('--editor-line', Math.round(fontPx * 1.62) + 'px');
+    document.body.classList.toggle('compact', compact);
+  }
+
+  function changeFont(delta) {
+    fontPx = Math.max(10, Math.min(22, fontPx + delta));
+    try { store.setItem(FONT_KEY, String(fontPx)); } catch (e) {}
+    applyView();
+  }
+
+  function toggleCompact() {
+    compact = !compact;
+    try { store.setItem(COMPACT_KEY, compact ? '1' : '0'); } catch (e) {}
+    applyView();
+  }
 
   const WORDS = [
     'export', 'extern', 'func', 'let', 'mut', 'if', 'else', 'while', 'do', 'for', 'in',
@@ -452,6 +481,10 @@
   $('ide-new').addEventListener('click', newFile);
   $('ide-add').addEventListener('click', newFile);
   $('ide-reset').addEventListener('click', resetAll);
+  $('ide-reset2').addEventListener('click', resetAll);
+  for (const id of ['ide-fdec', 'ide-fdec2']) $(id).addEventListener('click', () => changeFont(-1));
+  for (const id of ['ide-finc', 'ide-finc2']) $(id).addEventListener('click', () => changeFont(1));
+  for (const id of ['ide-compact', 'ide-compact2']) $(id).addEventListener('click', toggleCompact);
 
   let dragging = false;
   splitter.addEventListener('pointerdown', (e) => { dragging = true; splitter.setPointerCapture(e.pointerId); e.preventDefault(); });
@@ -463,6 +496,7 @@
   splitter.addEventListener('pointerup', () => { dragging = false; });
   splitter.addEventListener('pointercancel', () => { dragging = false; });
 
+  applyView();
   loadState();
   const requested = new URLSearchParams(location.search).get('file');
   const start = requested && files[requested] ? requested : (originals[0] && originals[0].name);

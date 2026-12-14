@@ -21,9 +21,12 @@
     <span class="spacer"></span>
     <button class="btn small drawer-toggle" type="button" id="ide-toggle" aria-label="Show files">☰ Files</button>
     <select class="btn small file-select" id="ide-pick" aria-label="Choose file"></select>
-    <button class="btn small" type="button" id="ide-new">New file</button>
-    <button class="btn small" type="button" id="ide-reset">Reset</button>
-    <a class="btn small" href="language.html">Docs</a>
+    <button class="btn small hide-mobile" type="button" id="ide-new">New file</button>
+    <button class="btn small hide-mobile" type="button" id="ide-reset">Reset</button>
+    <a class="btn small hide-mobile" href="language.html">Docs</a>
+    <button class="btn small hide-mobile" type="button" id="ide-fdec" aria-label="Smaller font">A−</button>
+    <button class="btn small hide-mobile" type="button" id="ide-finc" aria-label="Larger font">A+</button>
+    <button class="btn small hide-mobile" type="button" id="ide-compact">Compact</button>
     <button class="btn primary small" type="button" id="ide-run">▶ Run</button>
   </div>
 
@@ -32,7 +35,15 @@
     <aside class="ide-sidebar">
       <div class="side-head"><span>Explorer</span><button class="icon-btn" type="button" id="ide-add" aria-label="New file">+</button></div>
       <div class="file-list" id="ide-files"></div>
-      <div class="side-foot">Your edits stay in this browser. Reset puts everything back.</div>
+      <div class="side-foot">
+        <div class="foot-btns mobile-only">
+          <button class="btn small" type="button" id="ide-fdec2">A−</button>
+          <button class="btn small" type="button" id="ide-finc2">A+</button>
+          <button class="btn small" type="button" id="ide-compact2">Compact</button>
+          <button class="btn small" type="button" id="ide-reset2">Reset</button>
+        </div>
+        <span>Edits stay on this device. Reset puts everything back.</span>
+      </div>
     </aside>
 
     <div class="ide-main">
