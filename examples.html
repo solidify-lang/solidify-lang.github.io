@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Examples — Solidify</title>
+  <meta name="description" content="Real, runnable Solidify programs: enums, slices, errors, modules, loops, and checked arithmetic. Run them right here in the page.">
+  <meta name="theme-color" content="#0e131b">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23ffb877'/><text x='32' y='46' font-family='sans-serif' font-size='42' font-weight='bold' text-anchor='middle' fill='%232a1808'>S</text></svg>">
+  <script src="theme.js"></script>
+  <script src="engine.js" defer></script>
+  <script src="stdlib.js" defer></script>
+  <script src="programs.js" defer></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark">S</span><span>Solidify</span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="language.html">Language</a>
+        <a href="examples.html">Examples</a>
+        <a href="playground.html">Playground</a>
+        <a href="internals.html">Internals</a>
+        <a href="roadmap.html">Roadmap</a>
+      </nav>
+      <div class="header-actions">
+        <a class="gh-link" href="https://github.com/solidify-lang/examples">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M21 3l-9 9M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Repo</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="section-head page-head">
+      <p class="eyebrow">Examples</p>
+      <h1>Programs that<br><span class="grad">check themselves.</span></h1>
+      <p class="lede">Every one of these is a real program. Many return <code>42</code> when their checks pass and a small diagnostic number when they do not. Press <strong>Run it</strong> to see the actual output, or open any of them in the full editor.</p>
+      <div class="actions">
+        <a class="btn primary" href="playground.html">Open the IDE</a>
+        <a class="btn" href="https://github.com/solidify-lang/examples">All example files</a>
+      </div>
+    </div>
+
+    <section class="section" style="padding-top:10px">
+      <div class="snippet">
+        <div class="snippet-head"><span class="name">slices.sld</span><button class="btn small" type="button" data-run="slices.sld">Run it</button></div>
+        <pre><code data-lang="solidify">use "std/io";
+
+export func main() -&gt; int {
+    let xs = [10, 20, 30, 40, 50];
+    let view = xs[1..4];
+    print("view: ");
+    for v in view { print_int(v); print(" "); }
+    println("");
+    view[1] = 99;
+    print("xs:   ");
+    for v in xs { print_int(v); print(" "); }
+    println("");
+    return 0;
+}</code></pre>
+        <div class="snippet-foot"><span class="snippet-out" data-out="slices.sld">Output appears here.</span><a class="btn small" href="playground.html?file=slices.sld">Edit this</a></div>
+      </div>
+      <p style="margin-top:12px">The view is a window onto <code>xs</code>. Changing <code>view[1]</code> changes <code>xs[2]</code> — there is no copy.</p>
+    </section>
+
+    <section class="section">
+      <div class="snippet">
+        <div class="snippet-head"><span class="name">enums.sld</span><button class="btn small" type="button" data-run="enums.sld">Run it</button></div>
+        <pre><code data-lang="solidify">type Token = enum {
+    Eof,
+    Number(value: int),
+};
+
+match tok {
+    Eof =&gt; 0,
+    Number(n) =&gt; n,
+    otherwise =&gt; -1,
+}</code></pre>
+        <div class="snippet-foot"><span class="snippet-out" data-out="enums.sld">Output appears here.</span><a class="btn small" href="playground.html?file=enums.sld">Edit this</a></div>
+      </div>
+      <p style="margin-top:12px">The snippet above shows the shape. The full linked version builds two tokens and prints them.</p>
+    </section>
+
+    <section class="section">
+      <div class="snippet">
+        <div class="snippet-head"><span class="name">errors.sld</span><button class="btn small" type="button" data-run="errors.sld">Run it</button></div>
+        <pre><code data-lang="solidify">errors ParseError = {
+    Empty,
+    BadDigit,
+};
+
+func first(s: []const byte) -&gt; int !! ParseError {
+    if s.len == 0 { raise error.Empty; }
+    return s[0];
+}
+
+let v = first(data) rescue |e| {
+    return 1;
+};</code></pre>
+        <div class="snippet-foot"><span class="snippet-out" data-out="errors.sld">Output appears here.</span><a class="btn small" href="playground.html?file=errors.sld">Edit this</a></div>
+      </div>
+      <p style="margin-top:12px">An error is a value in a global word. The call site decides what to do with it, and cleanups run on the way out.</p>
+    </section>
+
+    <section class="section">
+      <div class="snippet">
+        <div class="snippet-head"><span class="name">library_tour.sld</span><button class="btn small" type="button" data-run="library_tour.sld">Run it</button></div>
+        <pre><code data-lang="solidify">use "std/assert";
+use "std/io";
+use "std/math";
+use "std/sort";
+use "std/str";
+
+export func main() -&gt; int {
+    let mut xs = [9, 2, 7, 1, 8, 3];
+    sort(xs);
+    require(xs[0] == 1 and xs[5] == 9);
+    require(sum(xs) == 30);
+    require(gcd(84, 36) == 12);
+    require(parse_int("2026") == 2026);
+    require(str_eq("solid", "solid"));
+    print("sorted: ");
+    for i, v in xs {
+        if i &gt; 0 { print(", "); }
+        print_int(v);
+    }
+    println("");
+    return 42;
+}</code></pre>
+        <div class="snippet-foot"><span class="snippet-out" data-out="library_tour.sld">Output appears here.</span><a class="btn small" href="playground.html?file=library_tour.sld">Edit this</a></div>
+      </div>
+      <p style="margin-top:12px">This one returns <code>42</code> only if every <code>require</code> passes. A failed check exits with <code>1</code>.</p>
+    </section>
+
+    <section class="section">
+      <div class="snippet">
+        <div class="snippet-head"><span class="name">macros.sld</span><button class="btn small" type="button" data-run="macros.sld">Run it</button></div>
+        <pre><code data-lang="solidify">macro unless(cond, body) =&gt; quote {
+    if not (unquote(cond)) { unquote(body); }
+};
+
+export func main() -&gt; int {
+    let mut n = 0;
+    unless(n == 1, { n += 7; });
+    print("n = ");
+    print_int(n);
+    println("");
+    return 0;
+}</code></pre>
+        <div class="snippet-foot"><span class="snippet-out" data-out="macros.sld">Output appears here.</span><a class="btn small" href="playground.html?file=macros.sld">Edit this</a></div>
+      </div>
+      <p style="margin-top:12px">The template's bindings are renamed during expansion, so a macro cannot reach into your variables by accident.</p>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <p class="eyebrow">Showcase</p>
+        <h2>Nine good places to start.</h2>
+        <p>Each link opens the program in the playground, ready to run and edit.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Program</th><th>What it shows</th></tr></thead>
+          <tbody>
+            <tr><td><a href="playground.html?file=hello.sld"><code>hello_world.sld</code></a></td><td>the smallest runnable program: one write and an exit status</td></tr>
+            <tr><td><a href="playground.html?file=welcome.sld"><code>hello_std.sld</code></a></td><td>importing <code>std/io</code> and printing a line</td></tr>
+            <tr><td><a href="playground.html?file=library_tour.sld"><code>library_tour.sld</code></a></td><td>modules, sort, math, strings, and <code>require</code></td></tr>
+            <tr><td><a href="playground.html?file=fizzbuzz.sld"><code>fizzbuzz.sld</code></a></td><td>loops, branches, and a tiny helper</td></tr>
+            <tr><td><a href="playground.html?file=shapes.sld"><code>shapes.sld</code></a></td><td>structs, <code>impl</code>, and static dispatch</td></tr>
+            <tr><td><a href="playground.html?file=enums.sld"><code>enums.sld</code></a></td><td>tagged enums, payloads, and <code>match</code></td></tr>
+            <tr><td><a href="playground.html?file=errors.sld"><code>errors.sld</code></a></td><td>error sets, <code>raise</code>, <code>rescue</code>, and cleanup</td></tr>
+            <tr><td><a href="playground.html?file=macros.sld"><code>macros.sld</code></a></td><td>hygienic <code>quote</code> / <code>unquote</code></td></tr>
+            <tr><td><a href="playground.html?file=primes.sld"><code>arena.sld</code></a></td><td>allocation and words you can walk yourself</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <p class="eyebrow">The 100-program tour</p>
+        <h2>One idea per file.</h2>
+        <p>Numbered, self-checking, and built with the same backend as everything else.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Range</th><th>Theme</th></tr></thead>
+          <tbody>
+            <tr><td>001–010</td><td>the basics: arithmetic, variables, operators, characters, strings</td></tr>
+            <tr><td>011–025</td><td>control flow: <code>if</code>, <code>while</code>, <code>loop</code>, <code>for</code>, ranges, <code>break</code>, <code>continue</code></td></tr>
+            <tr><td>026–040</td><td>functions and recursion, from factorials to Ackermann</td></tr>
+            <tr><td>041–052</td><td>structs: literals, nested fields, pointers, arrays of structs</td></tr>
+            <tr><td>053–065</td><td>classes and methods, including composition and class functions</td></tr>
+            <tr><td>066–080</td><td>arrays: indexing, <code>.len</code>, <code>$push</code>, searching, sorting</td></tr>
+            <tr><td>081–092</td><td>pointers, <code>$alloc</code>, <code>$peek8</code> / <code>$poke8</code>, <code>$copy</code>, files, and stdout</td></tr>
+            <tr><td>093–100</td><td>capstones: sieve, reverse polish, tokenizer, ledger</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Solidify — made for people who like to know exactly what their code does.</span>
+      <span><a href="language.html">Read the guide</a> · <a href="playground.html">Open the IDE</a></span>
+    </div>
+  </footer>
+</body>
+</html>

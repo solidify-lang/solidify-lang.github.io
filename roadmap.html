@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roadmap — Solidify</title>
+  <meta name="description" content="What works in Solidify today and what is coming next: deeper checking, self-hosting, real floats, and per-instantiation generics.">
+  <meta name="theme-color" content="#0e131b">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23ffb877'/><text x='32' y='46' font-family='sans-serif' font-size='42' font-weight='bold' text-anchor='middle' fill='%232a1808'>S</text></svg>">
+  <script src="theme.js"></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark">S</span><span>Solidify</span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="language.html">Language</a>
+        <a href="examples.html">Examples</a>
+        <a href="playground.html">Playground</a>
+        <a href="internals.html">Internals</a>
+        <a href="roadmap.html">Roadmap</a>
+      </nav>
+      <div class="header-actions">
+        <a class="gh-link" href="https://github.com/solidify-lang/solidify/issues">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M21 3l-9 9M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Issues</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="section-head page-head">
+      <p class="eyebrow">Roadmap</p>
+      <h1>Working already,<br><span class="grad">and still early.</span></h1>
+      <p class="lede">The native backend writes real binaries, the standard library ships with the compiler, and every build runs a checking pass. What comes next is deeper checking and more of the compiler written in Solidify itself.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/solidify-lang/solidify/blob/main/Solidify.md#113-self-hosting-roadmap">Roadmap in the spec</a>
+        <a class="btn" href="playground.html">Write something now</a>
+      </div>
+    </div>
+
+    <section class="section" style="padding-top:0">
+      <ol class="timeline">
+        <li class="done">
+          <span class="when">Now</span>
+          <div>
+            <h3>A working native backend</h3>
+            <p>Source to Mach-O, with a regression suite on every push.</p>
+            <ul class="ticks">
+              <li>functions, locals, recursion, loops, <code>break</code> and <code>continue</code></li>
+              <li>structs, classes, methods, <code>impl</code>, and interfaces</li>
+              <li>arrays, slices, real views, and <code>$push</code></li>
+              <li>enums, <code>match</code>, and payload binding</li>
+              <li>error unions, <code>raise</code>, <code>rescue</code>, <code>after</code>, and <code>after_err</code></li>
+              <li>generics by type-argument erasure</li>
+              <li>hygienic macros with block arguments</li>
+              <li>source modules and a seven-module standard library</li>
+              <li>a Solidify translator whose Mach-O output matches the bootstrap byte for byte</li>
+              <li>checked arithmetic, casts, <code>do while</code>, indexed <code>for</code>, and integer <code>match</code></li>
+              <li>a checking pass for undefined names, bad calls, wrong argument counts, and plain type mismatches</li>
+              <li>binary64 floats, bounds-checked indexing, and the full set of compound assignments</li>
+              <li>a TCP key-value database in Solidify, with rate limits and flood caps</li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <span class="when">Soon</span>
+          <div>
+            <h3>Deeper checking</h3>
+            <p>Catch more mistakes at build time instead of at runtime: richer types, better diagnostics, and checks that follow data through views and calls.</p>
+            <ul class="ticks">
+              <li>narrower integer types checked at assignment</li>
+              <li>exhaustiveness checks for <code>match</code> over integers and booleans</li>
+              <li>lifetime hints for slices and pointers</li>
+              <li>clearer messages with source spans</li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <span class="when">Next</span>
+          <div>
+            <h3>More of the language in itself</h3>
+            <p>Keep moving code from the bootstrap into Solidify. The goal is a compiler that can explain its own lowering, written in the language it produces.</p>
+            <ul class="ticks">
+              <li>per-instantiation generics instead of erasure</li>
+              <li>real floats and float formatting in <code>std</code></li>
+              <li>optionals that can represent <code>Some(0)</code></li>
+              <li>full-AST codegen in Solidify</li>
+            </ul>
+          </div>
+        </li>
+        <li>
+          <span class="when">Later</span>
+          <div>
+            <h3>Beyond one machine</h3>
+            <p>More backends and a friendlier toolchain, without giving up the rule that nothing happens that you did not write.</p>
+            <ul class="ticks">
+              <li>additional targets beyond macOS x86-64</li>
+              <li>an interactive debugger that understands the word-sized layout</li>
+              <li>a package format built on the existing module rules</li>
+            </ul>
+          </div>
+        </li>
+      </ol>
+      <div class="chapter-note"><strong>Want to help?</strong> The <a href="https://github.com/solidify-lang/solidify/issues">issue tracker</a> is where the work is planned, and the <a href="examples.html">examples</a> are a good way to see what still feels rough.</div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Solidify — made for people who like to know exactly what their code does.</span>
+      <span><a href="internals.html">How it works</a> · <a href="language.html">Language guide</a></span>
+    </div>
+  </footer>
+</body>
+</html>

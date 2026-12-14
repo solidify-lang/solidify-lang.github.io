@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Internals — Solidify</title>
+  <meta name="description" content="How a Solidify build works: imports, lexer, parser, macros, x86-64 assembly, and a Mach-O linker produced by a Solidity contract.">
+  <meta name="theme-color" content="#0e131b">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23ffb877'/><text x='32' y='46' font-family='sans-serif' font-size='42' font-weight='bold' text-anchor='middle' fill='%232a1808'>S</text></svg>">
+  <script src="theme.js"></script>
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html"><span class="brand-mark">S</span><span>Solidify</span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="language.html">Language</a>
+        <a href="examples.html">Examples</a>
+        <a href="playground.html">Playground</a>
+        <a href="internals.html">Internals</a>
+        <a href="roadmap.html">Roadmap</a>
+      </nav>
+      <div class="header-actions">
+        <a class="gh-link" href="https://github.com/solidify-lang/solidify/tree/main/src">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7M21 3l-9 9M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Source</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="section-head page-head">
+      <p class="eyebrow">Internals</p>
+      <h1>From source<br><span class="grad">to Mach-O.</span></h1>
+      <p class="lede">Here is how a build actually happens. The compiler is a Solidity contract running in the EVM; it hands back executable bytes. A small local driver writes the file and runs it. The playground you can use in the browser runs the same language through an interpreter instead.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/solidify-lang/solidify/blob/main/docs/how-it-works.md">Architecture guide</a>
+        <a class="btn" href="playground.html">Try the interpreter</a>
+      </div>
+    </div>
+
+    <ol class="pipeline" aria-label="Compiler pipeline">
+      <li>source.sld</li><li class="arrow">→</li>
+      <li>Imports</li><li class="arrow">→</li>
+      <li>Lexer</li><li class="arrow">→</li>
+      <li>Parser</li><li class="arrow">→</li>
+      <li>Macros</li><li class="arrow">→</li>
+      <li>Asm</li><li class="arrow">→</li>
+      <li>Link</li><li class="arrow">→</li>
+      <li class="out">.out</li>
+    </ol>
+
+    <section class="section" style="padding-top:0">
+      <div class="card-grid">
+        <article class="card">
+          <h3>Front end</h3>
+          <p>The parser fills a flat arena. Each node is a fixed slot with a kind, some text, four word fields, and child ids. There are 45 canonical construct slots, duplicated in a test that parses its own source.</p>
+          <p>Diagnostics come back as strings. If parsing fails, the build returns problems instead of code.</p>
+        </article>
+        <article class="card">
+          <h3>Calling convention</h3>
+          <p>Arguments are pushed right to left; the caller drops <code>8 * n</code> bytes. Locals live below <code>rbp</code>, and the return value sits in <code>rax</code>.</p>
+          <pre><code>arg i    [rbp + 16 + 8*i]
+local i  [rbp - 8*(i+1)]
+return   rax</code></pre>
+        </article>
+        <article class="card">
+          <h3>Data layout</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Value</th><th>Layout</th></tr></thead>
+              <tbody>
+                <tr><td>array</td><td><code>[len, elem0, elem1, …]</code></td></tr>
+                <tr><td>slice view</td><td><code>[~len, root, start]</code></td></tr>
+                <tr><td>struct / class</td><td>one word per field</td></tr>
+                <tr><td>enum</td><td><code>[tag, payload0, …]</code></td></tr>
+                <tr><td>string literal</td><td>raw NUL-terminated bytes</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>The heap is anonymous <code>mmap</code>, so the executable file never grows with runtime data.</p>
+        </article>
+        <article class="card">
+          <h3>Mach-O linker</h3>
+          <p>A 32-byte <code>mach_header_64</code>, six load commands, one <code>__TEXT</code> segment, and two sections:</p>
+          <ul class="ticks">
+            <li><code>__text</code> holds the x86-64 code</li>
+            <li><code>__data</code> holds the string table, then global slots</li>
+            <li><code>LC_MAIN</code> points at the <code>_start</code> stub</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Build driver</h3>
+          <p><code>expand_uses.py</code> resolves imports first. Then <code>build-aot.ps1</code> compiles the compiler with solc, starts anvil, deploys <code>SolidifyAOT</code>, and calls <code>build(bytes)</code> over JSON-RPC.</p>
+          <p>Results are cached by source hash. Use <code>-NoCache</code> after changing the compiler.</p>
+        </article>
+        <article class="card">
+          <h3>Testing</h3>
+          <p>The same suite runs locally and in GitHub Actions on Windows:</p>
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                <tr><td><code>forge test</code></td><td>29 compiler tests</td></tr>
+                <tr><td><code>test-aot.ps1</code></td><td>57 native programs, all returning 42</td></tr>
+                <tr><td><code>test-tour.ps1</code></td><td>all 100 tour programs</td></tr>
+                <tr><td><code>check-macho.ps1</code></td><td>header, sections, entry point</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><code>run-macho.py</code> is a Unicorn-based emulator capped at five million instructions, so the suite runs on Windows and Linux too.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <p class="eyebrow">In your browser</p>
+        <h2>The interpreter behind the playground.</h2>
+        <p>The editor on this site lexes and parses the same language, expands the same macros, and runs your program over a 32 MB bump allocator. Output goes into the console, and traps show up there just as a failed native build would.</p>
+      </div>
+      <div class="split">
+        <pre><code>lex → parse → expand macros → build declarations → run main</code></pre>
+        <div class="notes">
+          <div class="note"><span class="note-k">01</span><p>Standard library modules are loaded from the page and included in order.</p></div>
+          <div class="note"><span class="note-k">02</span><p>Overflow, bad indexes, and division by zero stop the run with a message.</p></div>
+          <div class="note"><span class="note-k">03</span><p>There is a step limit, so a runaway loop cannot lock up your tab.</p></div>
+          <div class="note"><span class="note-k">04</span><p>Files, sockets, and unbounded loops are not available here.</p></div>
+        </div>
+      </div>
+      <div class="chapter-note"><strong>Worth knowing:</strong> the interpreter is for exploring the language. The native backend is the one that writes a real macOS executable.</div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Solidify — made for people who like to know exactly what their code does.</span>
+      <span><a href="language.html">Language guide</a> · <a href="roadmap.html">Roadmap</a></span>
+    </div>
+  </footer>
+</body>
+</html>

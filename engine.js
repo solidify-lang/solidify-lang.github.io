@@ -1,8 +1,5 @@
-/* Solidify playground: interpreter, editor, autocomplete. */
 (() => {
 'use strict';
-
-/* ---- lexer ---- */
 
 const SYMS = ['...', '<<=', '>>=', '==', '!=', '<=', '>=', '&&', '||', '<<', '>>',
   '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '..', '->', '=>', '!!', '?:'];
@@ -162,8 +159,6 @@ function parseIntLiteral(text) {
   }
   return acc;
 }
-
-/* ---- parser ---- */
 
 function node(k, text, tok) {
   return { k, text: text || '', a: null, b: null, c: null, kids: [], line: tok ? tok.line : 1, col: tok ? tok.col : 1 };
@@ -878,8 +873,6 @@ class Parser {
 
 function cur0(p) { return p.cur(); }
 
-/* ---- macros ---- */
-
 function expandMacros(prog) {
   const macros = new Map();
   for (const d of prog.kids) {
@@ -937,8 +930,6 @@ function expandMacros(prog) {
   return prog;
 }
 
-/* ---- interpreter ---- */
-
 class Trap extends Error {}
 class ReturnSig { constructor(v) { this.v = v; } }
 class BreakSig {}
@@ -975,6 +966,7 @@ function errCodeFor(name) {
 function tyStrOf(t) {
   if (!t) return '';
   switch (t.k) {
+    case 'Name': return t.text;
     case 'TypeName': return t.text;
     case 'TypePtr': return '*' + tyStrOf(t.a);
     case 'TypeSlice': return '[]' + tyStrOf(t.a);
@@ -1083,8 +1075,6 @@ class Interp {
   }
   sliceOff(v) { return Number(asWord(v)); }
 
-  /* ---- program setup ---- */
-
   buildProgram(prog) {
     for (const d of prog.kids) this.registerDecl(d);
     const frame = this.newFrame();
@@ -1177,8 +1167,6 @@ class Interp {
       throw new RaiseSig(c);
     }
   }
-
-  /* ---- statements ---- */
 
   execBlock(node, frame) {
     frame.scopes.push(new Map());
@@ -1342,8 +1330,6 @@ class Interp {
       }
     }
   }
-
-  /* ---- locations ---- */
 
   resolveLoc(node, frame) {
     if (node.k === 'Name') {
@@ -1552,8 +1538,6 @@ class Interp {
     if (typeName) this.typeOf.set(off, typeName);
     return off;
   }
-
-  /* ---- arithmetic ---- */
 
   arith(op, a, b) {
     if (typeof a === 'number' || typeof b === 'number') {
@@ -1913,8 +1897,6 @@ class Interp {
     throw new Trap(`no method '${m.text}' (line ${node.line})`);
   }
 
-  /* ---- intrinsics ---- */
-
   writeOut(fd, bytes) {
     const text = new TextDecoder().decode(bytes);
     if (fd === 1n) {
@@ -2017,8 +1999,6 @@ class Interp {
   }
 }
 
-/* ---- prepare + run ---- */
-
 async function prepare(source, host) {
   const seen = new Set();
   const dirOf = (p) => { const i = p.lastIndexOf('/'); return i < 0 ? '' : p.slice(0, i); };
@@ -2101,397 +2081,7 @@ function browserHost() {
   };
 }
 
-/* ---- exports ---- */
-
 const api = { run, prepare, lex, Parser, Interp, Trap, ParseError };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.SolidifyPlayground = api;
-
-/* ---- browser UI ---- */
-
-const PRESETS = {
-  hello: String.raw`export func main() -> int {
-    $write(1, "Hello, world!\n", 14);
-    return 0;
-}`,
-  stdio: String.raw`use "std/io";
-
-export func main() -> int {
-    println("Hello from std/io!");
-    print_int(21 * 2);
-    println("");
-    return 42;
-}`,
-  fizzbuzz: String.raw`use "std/io";
-
-export func main() -> int {
-    for i in 1..16 {
-        if i % 15 == 0 {
-            println("FizzBuzz");
-        } else if i % 3 == 0 {
-            println("Fizz");
-        } else if i % 5 == 0 {
-            println("Buzz");
-        } else {
-            print_int(i);
-            println("");
-        }
-    }
-    return 0;
-}`,
-  fib: String.raw`use "std/io";
-
-func fib(n: int) -> int {
-    if n < 2 {
-        return n;
-    }
-    return fib(n - 1) + fib(n - 2);
-}
-
-export func main() -> int {
-    for i in 0..10 {
-        print_int(fib(i));
-        print(" ");
-    }
-    println("");
-    return 0;
-}`,
-  library: String.raw`use "std/assert";
-use "std/io";
-use "std/math";
-use "std/sort";
-use "std/str";
-
-export func main() -> int {
-    let mut xs = [9, 2, 7, 1, 8, 3];
-    sort(xs);
-    require(xs[0] == 1 and xs[5] == 9);
-    require(sum(xs) == 30);
-    require(gcd(84, 36) == 12);
-    require(parse_int("2026") == 2026);
-    require(str_eq("solid", "solid"));
-    print("sorted: ");
-    for i, v in xs {
-        if i > 0 {
-            print(", ");
-        }
-        print_int(v);
-    }
-    println("");
-    return 42;
-}`,
-  shapes: String.raw`use "std/io";
-
-type Square = { side: int };
-
-impl Square {
-    func area(self: *Square) -> int {
-        return self.side * self.side;
-    }
-}
-
-export func main() -> int {
-    let s = Square { side: 9 };
-    print("area = ");
-    print_int(s.area());
-    println("");
-    return 0;
-}`,
-};
-
-const AC_KEYWORDS = ['export', 'func', 'let', 'mut', 'if', 'else', 'while', 'do', 'for', 'in',
-  'loop', 'break', 'continue', 'return', 'match', 'otherwise', 'type', 'enum', 'class',
-  'interface', 'impl', 'errors', 'static', 'macro', 'quote', 'unquote', 'use', 'as', 'and',
-  'or', 'not', 'raise', 'rescue', 'after', 'after_err', 'self', 'const', 'true', 'false',
-  'none', 'any', 'void'];
-const AC_TYPES = ['int', 'uint', 'u8', 'u16', 'u32', 'u64', 'usize', 'i8', 'i16', 'i32', 'i64',
-  'f32', 'f64', 'bool', 'byte', 'str'];
-const AC_INTRINSICS = [
-  ['$alloc(', 'bytes -> ptr'], ['$write(', 'fd, buf, n'], ['$read(', 'fd, buf, n'],
-  ['$open(', 'path, flags, mode'], ['$close(', 'fd'], ['$print(', 'string'], ['$println(', 'string'],
-  ['$peek8(', 'ptr'], ['$poke8(', 'ptr, byte'], ['$peek32(', 'ptr'], ['$poke32(', 'ptr, v'],
-  ['$peek64(', 'ptr'], ['$poke64(', 'ptr, v'], ['$copy(', 'dst, src, n'], ['$len(', 'array'],
-  ['$push(', 'array, value'], ['$add_wrap(', 'a, b'], ['$sub_wrap(', 'a, b'], ['$mul_wrap(', 'a, b'],
-  ['$exit(', 'status'], ['$socket(', '2, 1, 0'], ['$bind(', 'fd, addr, 16'], ['$listen(', 'fd, backlog'],
-  ['$accept(', 'fd, 0, 0'], ['$fcntl(', 'fd, 4, 4'], ['$select(', 'nfds, fds, 0, tv'],
-  ['$gettimeofday(', 'tv, 0'],
-];
-const AC_STD = ['print(', 'println(', 'print_int(', 'eprint(', 'eprintln(', 'write_file(', 'read_file(',
-  'str_len(', 'str_eq(', 'starts_with(', 'parse_int(', 'abs(', 'min(', 'max(', 'clamp(', 'gcd(',
-  'pow(', 'is_prime(', 'sort(', 'sum(', 'mem_zero(', 'mem_copy(', 'words_copy(', 'assert_eq(',
-  'require(', 'buf_new(', 'buf_put8(', 'buf_put32(', 'buf_put64(', 'buf_put_bytes(', 'buf_put_cstr(',
-  'buf_put_zeros(', 'buf_patch32(', 'buf_patch64(', 'kv_new(', 'kv_set(', 'kv_get(', 'kv_del('];
-const AC_SNIPPETS = [
-  ['main', 'export func main() -> int {\n  |\n  return 0;\n}'],
-  ['func', 'func name() -> int {\n  |\n  return 0;\n}'],
-  ['for-range', 'for i in 0..n {\n  |\n}'],
-  ['for-each', 'for v in xs {\n  |\n}'],
-  ['for-index', 'for i, v in xs {\n  |\n}'],
-  ['while', 'while cond {\n  |\n}'],
-  ['struct', 'type Name = { field: int };'],
-  ['enum', 'type Name = enum {\n  A,\n  B(value: int),\n};'],
-  ['class', 'class Name {\n  field: int;\n}'],
-  ['match', 'match x {\n  A => { | },\n  otherwise => { },\n}'],
-  ['set', 'SET '],
-];
-
-function acCandidates() {
-  const out = [];
-  for (const k of AC_KEYWORDS) out.push({ label: k, insert: k, detail: 'keyword' });
-  for (const t of AC_TYPES) out.push({ label: t, insert: t, detail: 'type' });
-  for (const [label, detail] of AC_INTRINSICS) out.push({ label, insert: label + ')', detail: 'intrinsic ' + detail, caret: label.length });
-  for (const label of AC_STD) out.push({ label, insert: label + ')', detail: 'std', caret: label.length });
-  for (const [label, insert] of AC_SNIPPETS) out.push({ label, insert, detail: 'snippet' });
-  return out;
-}
-
-function initUI() {
-  const ta = document.getElementById('pg-editor');
-  if (!ta) return;
-  const hl = document.getElementById('pg-hl');
-  const pre = document.getElementById('pg-pre');
-  const gutter = document.getElementById('pg-gutter');
-  const out = document.getElementById('pg-out');
-  const status = document.getElementById('pg-status');
-  const runBtn = document.getElementById('pg-run');
-  const clearBtn = document.getElementById('pg-clear');
-  const presetSel = document.getElementById('pg-preset');
-  const acBox = document.getElementById('pg-ac');
-  const shell = document.getElementById('pg-shell');
-  const posEl = document.getElementById('pg-pos');
-  const fdec = document.getElementById('pg-fdec');
-  const finc = document.getElementById('pg-finc');
-  let fontPx = 13;
-
-  function updatePos() {
-    if (!posEl) return;
-    const upto = ta.value.slice(0, ta.selectionStart);
-    const lines = upto.split('\n');
-    posEl.textContent = `Ln ${lines.length}, Col ${lines[lines.length - 1].length + 1}`;
-  }
-
-  const KEYWORDS = [
-    'export', 'func', 'let', 'mut', 'if', 'else', 'while', 'for', 'in', 'return',
-    'type', 'enum', 'match', 'impl', 'class', 'interface', 'errors', 'raise',
-    'rescue', 'after_err', 'after', 'macro', 'quote', 'unquote', 'use', 'static',
-    'as', 'and', 'or', 'not', 'loop', 'break', 'continue', 'otherwise', 'self',
-    'const', 'true', 'false', 'none', 'do', 'any', 'extern', 'void'
-  ].join('|');
-  const TYPES = 'int|uint|u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64|bool|byte|void|str';
-  const TOKEN = new RegExp(
-    String.raw`(#[^\n]*)|("(?:\\.|[^"\\])*")|('(?:\\.|[^'\\])*')|\b(${KEYWORDS})\b|\b(${TYPES})\b|(\$[A-Za-z_]\w*)|\b(0x[0-9a-fA-F_]+|0b[01_]+|0o[0-7_]+|\d[\d_]*)\b`,
-    'gm'
-  );
-  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  function highlight(source) {
-    return esc(source).replace(TOKEN,
-      (m, comment, str, chr, kw, ty, intr, num) => {
-        if (comment) return `<span class="c">${comment}</span>`;
-        if (str) return `<span class="s">${str}</span>`;
-        if (chr) return `<span class="s">${chr}</span>`;
-        if (kw) return `<span class="k">${kw}</span>`;
-        if (ty) return `<span class="t">${ty}</span>`;
-        if (intr) return `<span class="i">${intr}</span>`;
-        if (num) return `<span class="n">${num}</span>`;
-        return m;
-      });
-  }
-
-  const CANDS = acCandidates();
-  let acList = [];
-  let acIndex = 0;
-  let acFragStart = 0;
-  let acFrag = '';
-
-  function render() {
-    hl.innerHTML = highlight(ta.value) + '\n';
-    const lines = ta.value.split('\n').length;
-    let g = '';
-    for (let i = 1; i <= lines; i++) g += i + '\n';
-    gutter.textContent = g;
-    syncScroll();
-    updatePos();
-  }
-
-  function syncScroll() {
-    pre.scrollTop = ta.scrollTop;
-    pre.scrollLeft = ta.scrollLeft;
-    gutter.scrollTop = ta.scrollTop;
-  }
-
-  function caretWord() {
-    const pos = ta.selectionStart;
-    const before = ta.value.slice(0, pos);
-    const m = before.match(/[A-Za-z_$][A-Za-z0-9_$]*$/);
-    return { frag: m ? m[0] : '', start: pos - (m ? m[0].length : 0) };
-  }
-
-  function closeAc() {
-    acList = [];
-    acBox.hidden = true;
-    acBox.innerHTML = '';
-  }
-
-  function updateAc() {
-    const { frag, start } = caretWord();
-    acFrag = frag;
-    acFragStart = start;
-    if (frag.length === 0) { closeAc(); return; }
-    acList = CANDS.filter(c => c.label.startsWith(frag) && c.label !== frag).slice(0, 8);
-    if (acList.length === 0) { closeAc(); return; }
-    acIndex = 0;
-    renderAc();
-  }
-
-  function renderAc() {
-    acBox.innerHTML = acList.map((c, i) =>
-      `<button type="button" class="ac-item${i === acIndex ? ' on' : ''}" data-i="${i}">` +
-      `<span class="ac-label">${esc(c.label)}</span><span class="ac-detail">${esc(c.detail)}</span></button>`
-    ).join('');
-    acBox.querySelectorAll('.ac-item').forEach(el => {
-      el.addEventListener('mousedown', (e) => {
-        e.preventDefault();
-        acceptAc(parseInt(el.dataset.i, 10));
-      });
-    });
-    positionAc();
-    acBox.hidden = false;
-  }
-
-  function positionAc() {
-    const pos = ta.selectionStart;
-    const upto = ta.value.slice(0, pos);
-    const lines = upto.split('\n');
-    const line = lines.length - 1;
-    const col = lines[line].length;
-    const cs = getComputedStyle(ta);
-    const lh = parseFloat(cs.lineHeight) || 20;
-    const pt = parseFloat(cs.paddingTop) || 0;
-    const pl = parseFloat(cs.paddingLeft) || 0;
-    let ch = 8;
-    try {
-      const cv = document.createElement('canvas').getContext('2d');
-      cv.font = cs.font;
-      ch = Math.max(1, cv.measureText('M').width);
-    } catch (_) { /* keep default */ }
-    const shellRect = shell.getBoundingClientRect();
-    const taRect = ta.getBoundingClientRect();
-    let x = pl + col * ch - ta.scrollLeft;
-    let y = pt + (line + 1) * lh - ta.scrollTop + 4;
-    x = Math.max(0, Math.min(x, shellRect.width - 280));
-    y = Math.min(y, shellRect.height - 40);
-    acBox.style.left = (taRect.left - shellRect.left + x) + 'px';
-    acBox.style.top = (taRect.top - shellRect.top + y) + 'px';
-  }
-
-  function acceptAc(idx) {
-    const cand = acList[idx ?? acIndex];
-    if (!cand) return;
-    const pos = ta.selectionStart;
-    let insert = cand.insert;
-    let caretOff = null;
-    const bar = insert.indexOf('|');
-    if (bar >= 0) {
-      caretOff = bar;
-      insert = insert.slice(0, bar) + insert.slice(bar + 1);
-    } else if (typeof cand.caret === 'number') {
-      caretOff = cand.caret;
-    }
-    ta.setRangeText(insert, acFragStart, pos, 'end');
-    if (caretOff !== null) {
-      const np = acFragStart + caretOff;
-      ta.setSelectionRange(np, np);
-    }
-    closeAc();
-    render();
-    ta.focus();
-  }
-
-  ta.addEventListener('input', () => { render(); updateAc(); });
-  ta.addEventListener('keyup', updatePos);
-  ta.addEventListener('click', updatePos);
-  if (fdec && finc) {
-    const applyFont = () => {
-      ta.style.fontSize = fontPx + 'px';
-      pre.style.fontSize = fontPx + 'px';
-      gutter.style.fontSize = fontPx + 'px';
-    };
-    fdec.addEventListener('click', () => { fontPx = Math.max(10, fontPx - 1); applyFont(); });
-    finc.addEventListener('click', () => { fontPx = Math.min(22, fontPx + 1); applyFont(); });
-  }
-  ta.addEventListener('scroll', () => { syncScroll(); if (!acBox.hidden) positionAc(); });
-  ta.addEventListener('click', closeAc);
-  ta.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault();
-      doRun();
-      return;
-    }
-    if (!acBox.hidden && acList.length > 0) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        acIndex = (acIndex + 1) % acList.length;
-        renderAc();
-        return;
-      }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        acIndex = (acIndex - 1 + acList.length) % acList.length;
-        renderAc();
-        return;
-      }
-      if (e.key === 'Enter' || e.key === 'Tab') {
-        e.preventDefault();
-        acceptAc();
-        return;
-      }
-      if (e.key === 'Escape') { closeAc(); return; }
-    }
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      const s = ta.selectionStart;
-      ta.setRangeText('  ', s, ta.selectionEnd, 'end');
-      render();
-    }
-  });
-
-  async function doRun() {
-    if (runBtn.disabled) return;
-    runBtn.disabled = true;
-    status.textContent = 'running…';
-    status.className = 'pg-status running';
-    const host = browserHost();
-    try {
-      const exit = await run(ta.value, host);
-      out.textContent = host.stdoutText() + (host.stderrText() ? '\n[stderr]\n' + host.stderrText() : '');
-      status.textContent = `exit ${exit}`;
-      status.className = 'pg-status ok';
-    } catch (e) {
-      out.textContent = host.stdoutText() + (host.stderrText() ? '\n[stderr]\n' + host.stderrText() : '');
-      status.textContent = e && e.message ? e.message : String(e);
-      status.className = 'pg-status err';
-    } finally {
-      runBtn.disabled = false;
-    }
-  }
-
-  runBtn.addEventListener('click', doRun);
-  clearBtn.addEventListener('click', () => { out.textContent = ''; status.textContent = 'ready'; status.className = 'pg-status'; });
-  presetSel.addEventListener('change', () => {
-    const p = PRESETS[presetSel.value];
-    if (p) {
-      ta.value = p;
-      render();
-      closeAc();
-    }
-  });
-
-  ta.value = PRESETS[presetSel.value] || PRESETS.hello;
-  render();
-}
-
-if (typeof document !== 'undefined') {
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initUI);
-  else initUI();
-}
 })();

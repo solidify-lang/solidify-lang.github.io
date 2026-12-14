@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playground — Solidify Studio</title>
+  <meta name="description" content="A full browser IDE for Solidify: file explorer, tabs, syntax highlighting, autocomplete, console, and a real interpreter.">
+  <meta name="theme-color" content="#0e131b">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23ffb877'/><text x='32' y='46' font-family='sans-serif' font-size='42' font-weight='bold' text-anchor='middle' fill='%232a1808'>S</text></svg>">
+  <script src="theme.js"></script>
+  <script src="engine.js" defer></script>
+  <script src="stdlib.js" defer></script>
+  <script src="programs.js" defer></script>
+  <script src="site.js" defer></script>
+  <script src="ide.js" defer></script>
+</head>
+<body class="ide-page">
+  <div class="ide-topbar">
+    <a class="brand" href="index.html"><span class="brand-mark">S</span><span class="title">Solidify Studio</span></a>
+    <span class="sub">browser playground · real interpreter</span>
+    <span class="spacer"></span>
+    <button class="btn small" type="button" id="ide-new">New file</button>
+    <button class="btn small" type="button" id="ide-reset">Reset</button>
+    <a class="btn small" href="language.html">Docs</a>
+    <button class="btn primary small" type="button" id="ide-run">▶ Run</button>
+  </div>
+
+  <div class="ide-body">
+    <aside class="ide-sidebar">
+      <div class="side-head"><span>Explorer</span><button class="icon-btn" type="button" id="ide-add" aria-label="New file">+</button></div>
+      <div class="file-list" id="ide-files"></div>
+      <div class="side-foot">Your edits stay in this browser. Reset puts everything back.</div>
+    </aside>
+
+    <div class="ide-main">
+      <div class="tabbar" id="ide-tabs"></div>
+      <div class="editor-shell" id="ide-shell">
+        <div class="gutter" id="ide-gutter" aria-hidden="true"></div>
+        <div class="editor-wrap" id="ide-wrap">
+          <pre class="hl-pre" id="ide-hl" aria-hidden="true"><code></code></pre>
+          <textarea class="editor" id="ide-editor" wrap="off" spellcheck="false" aria-label="Solidify source editor"></textarea>
+          <div class="ac" id="ide-ac" hidden></div>
+        </div>
+      </div>
+      <div class="splitter" id="ide-splitter" role="separator" aria-orientation="horizontal"></div>
+      <div class="console" id="ide-console">
+        <div class="console-head">
+          <span>Console</span>
+          <span class="spacer"></span>
+          <span id="ide-time"></span>
+          <button class="btn small" type="button" id="ide-clear">Clear</button>
+        </div>
+        <div class="console-body" id="ide-out"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span id="ide-pos">Ln 1, Col 1</span>
+    <span id="ide-file">—</span>
+    <span class="spacer"></span>
+    <span>Ctrl+Enter run · Tab completes · Ctrl+S saves · Ctrl+/ comment</span>
+    <span id="ide-status">ready</span>
+  </div>
+</body>
+</html>
