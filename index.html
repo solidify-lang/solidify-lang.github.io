@@ -138,21 +138,89 @@ export func main() -&gt; int {
     <section class="section">
       <div class="section-head">
         <p class="eyebrow">Getting started</p>
-        <h2>From clone to executable.</h2>
-        <p>You need PowerShell and Python 3 with <code>unicorn</code>. The install script fetches Foundry and a pinned <code>solc</code>, so there is no global setup to fight with.</p>
+        <h2>Pick your platform.</h2>
+        <p>The playground lives in your browser, so writing and running Solidify works the same on Windows, Linux, Android, and macOS. The native Mach-O compiler driver currently runs on Windows PowerShell; the other platforms can use the browser or the emulator.</p>
       </div>
-      <div class="split">
-        <pre><code>git clone https://github.com/solidify-lang/solidify
+      <div class="platform-tabs" role="group" aria-label="Choose a platform">
+        <button class="platform-tab active" type="button" data-platform="browser">Any browser</button>
+        <button class="platform-tab" type="button" data-platform="windows">Windows</button>
+        <button class="platform-tab" type="button" data-platform="linux">Linux</button>
+        <button class="platform-tab" type="button" data-platform="android">Android / Termux</button>
+      </div>
+
+      <div class="platform-panel" data-panel="browser">
+        <div class="split">
+          <pre><code>open playground.html
+pick a file with the ☰ Files button
+tap Run
+edit anything, then Run again</code></pre>
+          <div class="notes">
+            <div class="note"><span class="note-k">01</span><p>No install, no account, no compiler. The editor, autocomplete, and interpreter all run on your device.</p></div>
+            <div class="note"><span class="note-k">02</span><p>On a phone, use the file dropdown or the <strong>☰ Files</strong> drawer to switch programs.</p></div>
+            <div class="note"><span class="note-k">03</span><p>Your edits are saved locally, so you can come back to them later.</p></div>
+            <div class="note"><span class="note-k">04</span><p>Works in Chrome, Firefox, Edge, and Safari on desktop, tablet, and phone.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="platform-panel" data-panel="windows" hidden>
+        <div class="split">
+          <pre><code>git clone https://github.com/solidify-lang/solidify
 cd solidify
 powershell -NoProfile -File tools/install-foundry.ps1
 tools/bin/forge.exe test
 powershell -NoProfile -File tools/build-aot.ps1 -Files examples/hello_world.sld
 python tools/run-macho.py out/hello_world.out</code></pre>
-        <div class="notes">
-          <div class="note"><span class="note-k">01</span><p>Clone the compiler and let the script install the exact toolchain it wants.</p></div>
-          <div class="note"><span class="note-k">02</span><p>Run the compiler tests: lexer, parser, checker, macros, and Mach-O output.</p></div>
-          <div class="note"><span class="note-k">03</span><p>Turn a <code>.sld</code> file into a native macOS executable through the EVM.</p></div>
-          <div class="note"><span class="note-k">04</span><p>Watch it run under the emulator, or launch it directly on a Mac.</p></div>
+          <div class="notes">
+            <div class="note"><span class="note-k">01</span><p>Clone the compiler and let the script install the exact toolchain it wants.</p></div>
+            <div class="note"><span class="note-k">02</span><p>Run the compiler tests: lexer, parser, checker, macros, and Mach-O output.</p></div>
+            <div class="note"><span class="note-k">03</span><p>Turn a <code>.sld</code> file into a native macOS executable through the EVM.</p></div>
+            <div class="note"><span class="note-k">04</span><p>Watch it run under the emulator, or launch it directly on a Mac.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="platform-panel" data-panel="linux" hidden>
+        <div class="split">
+          <pre><code>git clone https://github.com/solidify-lang/solidify &amp;&amp; cd solidify
+curl -L https://foundry.paradigm.xyz | bash
+source ~/.bashrc &amp;&amp; foundryup
+python3 -m pip install unicorn
+mkdir -p tools/bin
+curl -sSLo tools/bin/solc.exe \
+  https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.24+commit.e11b9ed9
+chmod +x tools/bin/solc.exe
+for t in forge cast anvil; do ln -sf "$(command -v $t)" tools/bin/$t.exe; done
+ln -sf "$(command -v python3)" tools/bin/python
+PATH="$PWD/tools/bin:$PATH" pwsh -NoProfile -File tools/build-aot.ps1 \
+  -Files examples/hello_world.sld
+python3 tools/run-macho.py out/hello_world.out</code></pre>
+          <div class="notes">
+            <div class="note"><span class="note-k">01</span><p>Install PowerShell 7 (<code>pwsh</code>) first. The <code>.exe</code> names are just shims pointing at Foundry's Linux binaries.</p></div>
+            <div class="note"><span class="note-k">02</span><p><code>foundryup</code> installs <code>forge</code>, <code>cast</code>, and <code>anvil</code> for Linux.</p></div>
+            <div class="note"><span class="note-k">03</span><p>The pinned <code>solc</code> goes at the path <code>foundry.toml</code> expects, even with the <code>.exe</code> suffix.</p></div>
+            <div class="note"><span class="note-k">04</span><p>The browser playground is the simpler route if you only want to write and run programs.</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="platform-panel" data-panel="android" hidden>
+        <div class="split">
+          <pre><code>open https://solidify-lang.github.io/playground.html
+tap ☰ Files to pick a program
+tap Run to see its output
+
+pkg install -y python git curl
+git clone https://github.com/solidify-lang/solidify
+cd solidify
+python -m pip install unicorn
+python tools/run-macho.py out/hello_world.out</code></pre>
+          <div class="notes">
+            <div class="note"><span class="note-k">01</span><p>The browser is the supported way to write and run Solidify on a phone or tablet.</p></div>
+            <div class="note"><span class="note-k">02</span><p>The editor uses a 16 px font and touch targets on small screens, so no zoom-on-tap and no lost file switching.</p></div>
+            <div class="note"><span class="note-k">03</span><p>In Termux, <code>unicorn</code> runs the emulator; it needs a Mach-O produced by the Windows driver.</p></div>
+            <div class="note"><span class="note-k">04</span><p>Saved edits live on the device, and the <code>?file=</code> link opens a program directly.</p></div>
+          </div>
         </div>
       </div>
     </section>

@@ -19,6 +19,8 @@
     <a class="brand" href="index.html"><span class="brand-mark">S</span><span class="title">Solidify Studio</span></a>
     <span class="sub">browser playground · real interpreter</span>
     <span class="spacer"></span>
+    <button class="btn small drawer-toggle" type="button" id="ide-toggle" aria-label="Show files">☰ Files</button>
+    <select class="btn small file-select" id="ide-pick" aria-label="Choose file"></select>
     <button class="btn small" type="button" id="ide-new">New file</button>
     <button class="btn small" type="button" id="ide-reset">Reset</button>
     <a class="btn small" href="language.html">Docs</a>
@@ -26,6 +28,7 @@
   </div>
 
   <div class="ide-body">
+    <div class="drawer-backdrop" id="ide-backdrop"></div>
     <aside class="ide-sidebar">
       <div class="side-head"><span>Explorer</span><button class="icon-btn" type="button" id="ide-add" aria-label="New file">+</button></div>
       <div class="file-list" id="ide-files"></div>
@@ -59,7 +62,7 @@
     <span id="ide-pos">Ln 1, Col 1</span>
     <span id="ide-file">—</span>
     <span class="spacer"></span>
-    <span>Ctrl+Enter run · Tab completes · Ctrl+S saves · Ctrl+/ comment</span>
+    <span class="shortcuts">Ctrl+Enter run · Tab completes · Ctrl+S saves · Ctrl+/ comment</span>
     <span id="ide-status">ready</span>
   </div>
 </body>

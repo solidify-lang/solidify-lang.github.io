@@ -881,7 +881,17 @@ function expandMacros(prog) {
   if (macros.size === 0) return prog;
   let gensym = 0;
 
-  function clone(n) { return structuredClone(n); }
+  function clone(n) {
+    if (typeof structuredClone === 'function') return structuredClone(n);
+    if (Array.isArray(n)) return n.map(clone);
+    if (n && typeof n === 'object') {
+      if (n instanceof Uint8Array) return Uint8Array.from(n);
+      const o = {};
+      for (const k in n) o[k] = clone(n[k]);
+      return o;
+    }
+    return n;
+  }
 
   function collectLets(n, set) {
     if (!n || typeof n !== 'object') return;

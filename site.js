@@ -100,6 +100,15 @@
       if (target === here || (here === '' && target === 'index.html')) a.classList.add('active');
     });
 
+    const platformTabs = document.querySelectorAll('[data-platform]');
+    const platformPanels = document.querySelectorAll('[data-panel]');
+    platformTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        platformTabs.forEach((t) => t.classList.toggle('active', t === tab));
+        platformPanels.forEach((p) => { p.hidden = p.getAttribute('data-panel') !== tab.getAttribute('data-platform'); });
+      });
+    });
+
     document.querySelectorAll('[data-run]').forEach((button) => {
       const name = button.getAttribute('data-run');
       const out = document.querySelector('[data-out="' + name + '"]');

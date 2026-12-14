@@ -18,6 +18,9 @@
   const consoleEl = $('ide-console');
   const splitter = $('ide-splitter');
   const runBtn = $('ide-run');
+  const toggle = $('ide-toggle');
+  const backdrop = $('ide-backdrop');
+  const picker = $('ide-pick');
   const STORE = 'solidify-studio-v1';
 
   const originals = (window.SolidifyPrograms || []).map((p) => ({ name: p.name, code: p.code }));
@@ -111,6 +114,26 @@
       b.addEventListener('click', () => openFile(n));
       filesEl.appendChild(b);
     }
+    renderPicker();
+  }
+
+  function renderPicker() {
+    picker.innerHTML = '';
+    for (const n of Object.keys(files)) {
+      const option = document.createElement('option');
+      option.value = n;
+      option.textContent = n;
+      picker.appendChild(option);
+    }
+    if (active) {
+      const chosen = Array.from(picker.children).find((o) => o.value === active);
+      if (chosen) { try { chosen.selected = true; } catch (e) {} }
+    }
+    try { picker.value = active || ''; } catch (e) {}
+  }
+
+  function setDrawer(show) {
+    document.body.classList.toggle('drawer-open', !!show);
   }
 
   function renderTabs() {
@@ -155,6 +178,7 @@
 
   function openFile(name, focus) {
     if (!files[name]) return;
+    setDrawer(false);
     active = name;
     if (!open.includes(name)) open.push(name);
     editor.value = files[name].code;
@@ -413,6 +437,12 @@
   });
 
   runBtn.addEventListener('click', runProgram);
+  toggle.addEventListener('click', () => setDrawer(!document.body.classList.contains('drawer-open')));
+  backdrop.addEventListener('click', () => setDrawer(false));
+  picker.addEventListener('change', () => openFile(picker.value));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) setDrawer(false);
+  });
   $('ide-clear').addEventListener('click', () => {
     out.textContent = '';
     statusEl.textContent = 'ready';
