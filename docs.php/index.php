@@ -363,9 +363,9 @@ HTML
   <meta name="description" content="A human-friendly guide to every part of the Solidify language, its bytecode VM, and the turboQS compiler.">
   <meta name="theme-color" content="#0e131b">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23ffb877'/><text x='32' y='46' font-family='sans-serif' font-size='42' font-weight='bold' text-anchor='middle' fill='%232a1808'>S</text></svg>">
-  <script src="theme.js"></script>
-  <script src="highlight.js" defer></script>
-  <script src="site.js" defer></script>
+  <script src="../theme.js"></script>
+  <script src="../highlight.js" defer></script>
+  <script src="../site.js" defer></script>
   <style>
   .docs-layout { display: grid; grid-template-columns: 230px 1fr; gap: 48px; align-items: start; padding: 46px 0 80px; }
   .docs-toc { position: sticky; top: 88px; max-height: calc(100vh - 110px); overflow: auto; border-right: 1px solid var(--line-soft); padding-right: 18px; }
@@ -388,15 +388,15 @@ HTML
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="index.html"><span class="brand-mark">S</span><span>Solidify</span></a>
+      <a class="brand" href="../index.html"><span class="brand-mark">S</span><span>Solidify</span></a>
       <nav class="nav" aria-label="Main">
-        <a href="index.html">Home</a>
-        <a href="language.html">Language</a>
-        <a href="examples.html">Examples</a>
-        <a href="playground.html">Playground</a>
-        <a href="docs.php">Docs</a>
-        <a href="internals.html">Internals</a>
-        <a href="roadmap.html">Roadmap</a>
+        <a href="../index.html">Home</a>
+        <a href="../language.html">Language</a>
+        <a href="../examples.html">Examples</a>
+        <a href="../playground.html">Playground</a>
+        <a href="../docs.php">Docs</a>
+        <a href="../internals.html">Internals</a>
+        <a href="../roadmap.html">Roadmap</a>
       </nav>
       <div class="header-actions"><a class="gh-link" href="https://github.com/solidify-lang/solidify">Source</a></div>
     </div>
@@ -407,7 +407,7 @@ HTML
       <p class="eyebrow">Documentation</p>
       <h1>Everything about<br><span class="grad">the language.</span></h1>
       <p class="lede">A plain-language tour of Solidify: the words, the values, the control flow, the error model, the memory layout, the bytecode VM in your browser, and the turboQS compiler. Read it top to bottom or jump to whatever you need.</p>
-      <div class="actions"><a class="btn primary" href="playground.html">Open the playground</a><a class="btn" href="https://github.com/solidify-lang/turboqs">turboQS source</a></div>
+      <div class="actions"><a class="btn primary" href="../playground.html">Open the playground</a><a class="btn" href="https://github.com/solidify-lang/turboqs">turboQS source</a></div>
     </div>
 
     <div class="docs-layout">
@@ -436,7 +436,7 @@ HTML
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <span>Solidify — made for people who like to know exactly what their code does.</span>
-      <span><a href="language.html">Short guide</a> · <a href="docs.php">Full docs</a></span>
+      <span><a href="../language.html">Short guide</a> · <a href="../docs.php">Full docs</a></span>
     </div>
   </footer>
   <script>
