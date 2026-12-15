@@ -21,7 +21,9 @@
   const toggle = $('ide-toggle');
   const backdrop = $('ide-backdrop');
   const picker = $('ide-pick');
+  const modsEl = $('ide-mods');
   const STORE = 'solidify-studio-v1';
+  const VM_KEY = 'solidify-studio-vm';
   const FONT_KEY = 'solidify-studio-font';
   const COMPACT_KEY = 'solidify-studio-compact';
 
@@ -32,6 +34,8 @@
   let running = false;
   let fontPx = null;
   let compact = false;
+  let vmMode = false;
+  try { vmMode = store.getItem(VM_KEY) === '1'; } catch (e) {}
 
   try {
     const savedFont = parseInt(store.getItem(FONT_KEY), 10);
@@ -142,6 +146,20 @@
       }
       b.addEventListener('click', () => openFile(n));
       filesEl.appendChild(b);
+    }
+    modsEl.innerHTML = '';
+    for (const n of Object.keys(files).filter((k) => k.startsWith('mod:'))) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'file-item' + (n === active ? ' active' : '');
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = 'var(--blue)';
+      const label = document.createElement('span');
+      label.textContent = n.slice(4);
+      b.append(dot, label);
+      b.addEventListener('click', () => openFile(n));
+      modsEl.appendChild(b);
     }
     renderPicker();
   }
@@ -351,8 +369,14 @@
       loadModule: async (path) => {
         const key = path.replace(/\.sld$/, '');
         const mods = (window.SolidifyStd || {}).modules || {};
-        if (!(key in mods)) throw new Error('module ' + path + ' is not available here');
-        return mods[key];
+        if (key in mods) return mods[key];
+        if (key.startsWith('std/')) {
+          const wanted = key.slice(4);
+          for (const n of Object.keys(files)) {
+            if (n.startsWith('mod:') && n.slice(4).replace(/\.sld$/, '') === wanted) return files[n].code;
+          }
+        }
+        throw new Error('module ' + path + ' is not available here');
       }
     };
   }
@@ -379,8 +403,8 @@
     const host = makeHost();
     const t0 = performance.now();
     try {
-      const exit = await window.SolidifyPlayground.run(editor.value, host);
-      printResult(host, 'exit ' + exit, Math.round(performance.now() - t0), false);
+      const exit = vmMode ? await window.SolidifyVM.run(editor.value, host) : await window.SolidifyPlayground.run(editor.value, host);
+      printResult(host, 'exit ' + exit + (vmMode ? ' · bytecode VM' : ' · interpreter'), Math.round(performance.now() - t0), false);
       statusEl.textContent = 'exit ' + exit;
       statusEl.className = 'ok';
     } catch (e) {
@@ -402,8 +426,32 @@
     openFile(name);
   }
 
+  function newModule() {
+    let i = 1;
+    let name;
+    do { name = 'mod:custom' + i + '.sld'; i++; } while (files[name]);
+    files[name] = {
+      code: 'export func double(x: int) -> int {\n    return x * 2;\n}',
+      orig: ''
+    };
+    saveState();
+    openFile(name);
+  }
+
+  function setMode(on) {
+    vmMode = on;
+    try { store.setItem(VM_KEY, on ? '1' : '0'); } catch (e) {}
+    for (const id of ['ide-mode-vm', 'ide-mode-vm2']) {
+      const b = $(id);
+      if (b) b.textContent = 'VM: ' + (on ? 'on' : 'off');
+      if (b) b.classList.toggle('active', on);
+    }
+  }
+
   function resetAll() {
-    files = {};
+    const kept = {};
+    for (const n of Object.keys(files)) if (n.startsWith('mod:')) kept[n] = files[n];
+    files = kept;
     for (const p of originals) files[p.name] = { code: p.code, orig: p.code };
     open = [];
     saveState();
@@ -480,11 +528,13 @@
   });
   $('ide-new').addEventListener('click', newFile);
   $('ide-add').addEventListener('click', newFile);
+  $('ide-mod-add').addEventListener('click', newModule);
   $('ide-reset').addEventListener('click', resetAll);
   $('ide-reset2').addEventListener('click', resetAll);
   for (const id of ['ide-fdec', 'ide-fdec2']) $(id).addEventListener('click', () => changeFont(-1));
   for (const id of ['ide-finc', 'ide-finc2']) $(id).addEventListener('click', () => changeFont(1));
   for (const id of ['ide-compact', 'ide-compact2']) $(id).addEventListener('click', toggleCompact);
+  for (const id of ['ide-mode-vm', 'ide-mode-vm2']) $(id).addEventListener('click', () => setMode(!vmMode));
 
   let dragging = false;
   splitter.addEventListener('pointerdown', (e) => { dragging = true; splitter.setPointerCapture(e.pointerId); e.preventDefault(); });
@@ -497,6 +547,7 @@
   splitter.addEventListener('pointercancel', () => { dragging = false; });
 
   applyView();
+  setMode(vmMode);
   loadState();
   const requested = new URLSearchParams(location.search).get('file');
   const start = requested && files[requested] ? requested : (originals[0] && originals[0].name);
