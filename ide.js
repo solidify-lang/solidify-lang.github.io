@@ -34,8 +34,11 @@
   let running = false;
   let fontPx = null;
   let compact = false;
-  let vmMode = false;
-  try { vmMode = store.getItem(VM_KEY) === '1'; } catch (e) {}
+  let mode = 'interp';
+  try {
+    const savedMode = store.getItem(VM_KEY);
+    if (savedMode === 'vm' || savedMode === 'turbo') mode = savedMode;
+  } catch (e) {}
 
   try {
     const savedFont = parseInt(store.getItem(FONT_KEY), 10);
@@ -403,8 +406,22 @@
     const host = makeHost();
     const t0 = performance.now();
     try {
-      const exit = vmMode ? await window.SolidifyVM.run(editor.value, host) : await window.SolidifyPlayground.run(editor.value, host);
-      printResult(host, 'exit ' + exit + (vmMode ? ' · bytecode VM' : ' · interpreter'), Math.round(performance.now() - t0), false);
+      let exit;
+      let used = mode;
+      if (mode === 'turbo') {
+        try {
+          exit = await window.SolidifyTurbo.run(editor.value, host);
+        } catch (e) {
+          exit = await window.SolidifyVM.run(editor.value, host);
+          used = 'bytecode (turbo fallback)';
+        }
+      } else if (mode === 'vm') {
+        exit = await window.SolidifyVM.run(editor.value, host);
+      } else {
+        exit = await window.SolidifyPlayground.run(editor.value, host);
+      }
+      const label = used === 'interp' ? 'interpreter' : used === 'vm' ? 'bytecode VM' : used;
+      printResult(host, 'exit ' + exit + ' · ' + label, Math.round(performance.now() - t0), false);
       statusEl.textContent = 'exit ' + exit;
       statusEl.className = 'ok';
     } catch (e) {
@@ -438,13 +455,15 @@
     openFile(name);
   }
 
-  function setMode(on) {
-    vmMode = on;
-    try { store.setItem(VM_KEY, on ? '1' : '0'); } catch (e) {}
+  function setMode(next) {
+    mode = next;
+    try { store.setItem(VM_KEY, mode); } catch (e) {}
+    const label = mode === 'turbo' ? 'Mode: turbo' : mode === 'vm' ? 'Mode: bytecode' : 'Mode: interpreter';
     for (const id of ['ide-mode-vm', 'ide-mode-vm2']) {
       const b = $(id);
-      if (b) b.textContent = 'VM: ' + (on ? 'on' : 'off');
-      if (b) b.classList.toggle('active', on);
+      if (!b) continue;
+      b.textContent = label;
+      b.classList.toggle('active', mode !== 'interp');
     }
   }
 
@@ -534,7 +553,9 @@
   for (const id of ['ide-fdec', 'ide-fdec2']) $(id).addEventListener('click', () => changeFont(-1));
   for (const id of ['ide-finc', 'ide-finc2']) $(id).addEventListener('click', () => changeFont(1));
   for (const id of ['ide-compact', 'ide-compact2']) $(id).addEventListener('click', toggleCompact);
-  for (const id of ['ide-mode-vm', 'ide-mode-vm2']) $(id).addEventListener('click', () => setMode(!vmMode));
+  for (const id of ['ide-mode-vm', 'ide-mode-vm2']) $(id).addEventListener('click', () => {
+    setMode(mode === 'interp' ? 'vm' : mode === 'vm' ? 'turbo' : 'interp');
+  });
 
   let dragging = false;
   splitter.addEventListener('pointerdown', (e) => { dragging = true; splitter.setPointerCapture(e.pointerId); e.preventDefault(); });
@@ -547,7 +568,7 @@
   splitter.addEventListener('pointercancel', () => { dragging = false; });
 
   applyView();
-  setMode(vmMode);
+  setMode(mode);
   loadState();
   const requested = new URLSearchParams(location.search).get('file');
   const start = requested && files[requested] ? requested : (originals[0] && originals[0].name);
