@@ -34,7 +34,7 @@
   let running = false;
   let fontPx = null;
   let compact = false;
-  let mode = 'interp';
+  let mode = 'vm';
   try {
     const savedMode = store.getItem(VM_KEY);
     if (savedMode === 'vm' || savedMode === 'turbo') mode = savedMode;
@@ -99,6 +99,8 @@
     ['match', 'match x {\n  A => { | },\n  otherwise => { },\n}'],
     ['use', 'use "std/io";\nuse "std/math";']
   ];
+  const MODULES = ['std/io', 'std/str', 'std/math', 'std/sort', 'std/mem', 'std/assert', 'std/buf'];
+  const MEMBERS = ['len', 'area', 'sum', 'sort', 'str_len', 'str_eq', 'parse_int'];
   const CANDIDATES = [];
   for (const w of WORDS) CANDIDATES.push({ label: w, insert: w, detail: 'keyword' });
   for (const i of INTRINSICS) CANDIDATES.push({ label: i, insert: i + '(', detail: 'intrinsic' });
@@ -267,6 +269,22 @@
   }
 
   function updateAc() {
+    const pos = editor.selectionStart;
+    const before = editor.value.slice(0, pos);
+    if (/use\s+"[^"]*$/.test(before)) {
+      const frag = before.slice(before.lastIndexOf('"') + 1);
+      acStart = pos - frag.length;
+      acList = MODULES.filter((m) => m.startsWith(frag)).slice(0, 8).map((m) => ({ label: m, insert: m + '";', detail: 'module' }));
+      if (acList.length) { acIndex = 0; renderAc(); return; }
+      closeAc(); return;
+    }
+    if (/\.\s*[A-Za-z_]*$/.test(before)) {
+      const frag = (before.match(/\.([A-Za-z_]*)$/) || [])[1] || '';
+      acStart = pos - frag.length;
+      acList = MEMBERS.filter((m) => m.startsWith(frag)).slice(0, 8).map((m) => ({ label: m, insert: m, detail: 'member' }));
+      if (acList.length) { acIndex = 0; renderAc(); return; }
+      closeAc(); return;
+    }
     const cw = caretWord();
     if (cw.frag.length === 0) { closeAc(); return; }
     acStart = cw.start;
@@ -293,7 +311,7 @@
     const lines = upto.split('\n');
     const line = lines.length - 1;
     const col = lines[line].length;
-    const cs = getComputedStyle(editor);
+    const cs = (typeof getComputedStyle === 'function' ? getComputedStyle(editor) : { lineHeight: '21px', paddingTop: '14px', paddingLeft: '18px', font: '13px monospace' });
     const lh = parseFloat(cs.lineHeight) || 21;
     const pt = parseFloat(cs.paddingTop) || 14;
     const pl = parseFloat(cs.paddingLeft) || 18;
@@ -384,6 +402,43 @@
     };
   }
 
+  let compiledImage = null;
+  let lastRunText = '';
+  let showBytecode = false;
+
+  function hexDump(bytes) {
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 16) {
+      let row = i.toString(16).padStart(6, '0') + '  ';
+      for (let j = 0; j < 16; j++) row += (i + j < bytes.length ? bytes[i + j].toString(16).padStart(2, '0') : '  ') + ' ';
+      s += row + '\n';
+    }
+    return s;
+  }
+
+  function displayConsole() {
+    out.textContent = showBytecode && compiledImage
+      ? hexDump(compiledImage.binary) + '\n' + compiledImage.funcs.length + ' functions · ' + compiledImage.constants.length + ' constants · ' + compiledImage.names.length + ' names\n'
+      : lastRunText;
+  }
+
+  async function compileProgram() {
+    const host = makeHost();
+    try {
+      compiledImage = await window.SolidifyVM.compile(editor.value, host);
+      showBytecode = true;
+      displayConsole();
+      statusEl.textContent = 'compiled';
+      statusEl.className = 'ok';
+    } catch (e) {
+      showBytecode = false;
+      lastRunText = 'compile error: ' + (e && e.message ? e.message : String(e));
+      displayConsole();
+      statusEl.textContent = 'compile error';
+      statusEl.className = 'err';
+    }
+  }
+
   function printResult(host, message, ms, error) {
     const text = host.stdoutText();
     if (text) out.textContent = text;
@@ -394,6 +449,9 @@
     line.textContent = '\n' + message;
     out.appendChild(line);
     timeEl.textContent = ms + ' ms';
+    lastRunText = out.textContent;
+    showBytecode = false;
+    displayConsole();
     out.scrollTop = out.scrollHeight;
   }
 
@@ -540,6 +598,8 @@
     if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) setDrawer(false);
   });
   $('ide-clear').addEventListener('click', () => {
+    showBytecode = false;
+    lastRunText = '';
     out.textContent = '';
     statusEl.textContent = 'ready';
     statusEl.className = '';
@@ -550,6 +610,11 @@
   $('ide-mod-add').addEventListener('click', newModule);
   $('ide-reset').addEventListener('click', resetAll);
   $('ide-reset2').addEventListener('click', resetAll);
+  for (const id of ['ide-compile', 'ide-compile2']) $(id).addEventListener('click', compileProgram);
+  for (const id of ['ide-bytecode', 'ide-bytecode2']) $(id).addEventListener('click', () => {
+    showBytecode = !showBytecode;
+    displayConsole();
+  });
   for (const id of ['ide-fdec', 'ide-fdec2']) $(id).addEventListener('click', () => changeFont(-1));
   for (const id of ['ide-finc', 'ide-finc2']) $(id).addEventListener('click', () => changeFont(1));
   for (const id of ['ide-compact', 'ide-compact2']) $(id).addEventListener('click', toggleCompact);

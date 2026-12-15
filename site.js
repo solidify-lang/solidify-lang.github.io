@@ -14,6 +14,7 @@
   );
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   function highlight(source) {
+    if (window.SolidifyHighlight) return window.SolidifyHighlight.highlight(source);
     return esc(source).replace(TOKEN, (m, comment, str, chr, kw, ty, intr, num) => {
       if (comment) return '<span class="c">' + comment + '</span>';
       if (str || chr) return '<span class="s">' + (str || chr) + '</span>';

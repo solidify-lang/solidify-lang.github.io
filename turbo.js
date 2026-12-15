@@ -46,10 +46,32 @@ const H={
   view:(a,lo,hi)=>a.slice(lo,hi),
   bin:(op,a,b)=>{switch(op){case '+':return a+b;case '-':return a-b;case '*':return a*b;case '/':return Math.trunc(a/b);case '%':return a%b;case '==':return a===b?1:0;case '!=':return a!==b?1:0;case '<':return a<b?1:0;case '<=':return a<=b?1:0;case '>':return a>b?1:0;case '>=':return a>=b?1:0;case '&':return (a|0)&(b|0);case '|':return (a|0)|(b|0);case '^':return (a|0)^(b|0);case '<<':return (a|0)<<(b&31);case '>>':return (a|0)>>(b&31);}return 0;},
   cast:(v,t)=>{if(t==='u8')return v&255;if(t==='u16')return v&65535;if(t==='u32')return v>>>0;if(t==='bool')return v?1:0;return v;},
-  err:0n
+  err:0n,
+  Q:class{
+    constructor(n){this.n=n;this.a=new Float64Array(1<<n);this.a[0]=1;this.used=0;}
+    bit(q,mask){return (q&mask)?1:0;}
+    h(q){const m=1<<q;const s=this.a.length;for(let i=0;i<s;i++){if(i&m)continue;const j=i|m;const x=this.a[i],y=this.a[j];this.a[i]=(x+y)*0.7071067811865476;this.a[j]=(x-y)*0.7071067811865476;}}
+    x(q){const m=1<<q;const s=this.a.length;for(let i=0;i<s;i++){if(i&m)continue;const j=i|m;const t=this.a[i];this.a[i]=this.a[j];this.a[j]=t;}}
+    y(q){const m=1<<q;const s=this.a.length;for(let i=0;i<s;i++){if(i&m)continue;const j=i|m;const t=this.a[i];this.a[i]=-this.a[j];this.a[j]=t;}}
+    z(q){const m=1<<q;for(let i=0;i<this.a.length;i++){if(i&m)this.a[i]=-this.a[i];}}
+    cnot(c,t){const cm=1<<c,tm=1<<t;for(let i=0;i<this.a.length;i++){if(!(i&cm)||(i&tm))continue;const j=i|tm;const v=this.a[i];this.a[i]=this.a[j];this.a[j]=v;}}
+    measure(q){const m=1<<q;let p=0;for(let i=0;i<this.a.length;i++){if(i&m)p+=this.a[i]*this.a[i];}const r=Math.random()<p?1:0;const scale=1/Math.sqrt(r?p:1-p);for(let i=0;i<this.a.length;i++){if(this.bit(i,m)===r)this.a[i]*=scale;else this.a[i]=0;}return r;}
+    reset(q){const m=1<<q;for(let i=0;i<this.a.length;i++){if(i&m)this.a[i]=0;}let norm=0;for(let i=0;i<this.a.length;i++)norm+=this.a[i]*this.a[i];const s=1/Math.sqrt(norm);for(let i=0;i<this.a.length;i++)this.a[i]*=s;}
+  },
+  q:null,
+  qalloc:(n)=>{H.q=new H.Q(n);return 0;},
+  qh:(q)=>{H.q.h(q);return 0;},
+  qx:(q)=>{H.q.x(q);return 0;},
+  qy:(q)=>{H.q.y(q);return 0;},
+  qz:(q)=>{H.q.z(q);return 0;},
+  qcnot:(a,b)=>{H.q.cnot(a,b);return 0;},
+  qmeasure:(q)=>H.q.measure(q),
+  qreset:(q)=>{H.q.reset(q);return 0;},
+  qstate:()=>Array.from(H.q.a).map(x=>x.toFixed(6)).join(' ')
 };
 `;
       const src = helpers + this.funcSrc.join('\n') + `\nreturn { H, main:f${img.main} };`;
+      this.source = src;
       try {
         this.compiled = new Function(src)();
       } catch (e) {
@@ -167,6 +189,11 @@ const H={
             if (n === '$mul_wrap') return `Math.imul(${args[0] ? this.genExpr(args[0]) : 0},${args[1] ? this.genExpr(args[1]) : 0})`;
             if (n === '$peek8') return `H.str(${a}).charCodeAt(${args[1] ? this.genExpr(args[1]) : 0})||0`;
             if (n === '$poke8') return '0';
+            const qmap = { '$qalloc': 'qalloc', '$h': 'qh', '$x': 'qx', '$y': 'qy', '$z': 'qz', '$cnot': 'qcnot', '$measure': 'qmeasure', '$reset': 'qreset', '$qstate': 'qstate' };
+            if (qmap[n.slice(1)] || qmap[n]) {
+              const key = qmap[n] || qmap[n.slice(1)];
+              return `H.${key}(${a})`;
+            }
             return '0';
           }
           if (callee.k === 'Name') return `f${this.funcIndex.get(callee.text)}(${a})`;
