@@ -109,7 +109,16 @@ const H={
         case 'AssignStmt': {
           const r = this.genExpr(node.b);
           if (node.a.k === 'Name') {
-            return node.text === '=' ? `${this.var(node.a.text)}=${r};` : `${this.var(node.a.text)}=H.bin(${JSON.stringify(node.text.slice(0,-1))},${this.var(node.a.text)},${r});`;
+            if (node.text === '=') return `${this.var(node.a.text)}=${r};`;
+            const op = node.text.slice(0, -1);
+            const cur = this.var(node.a.text);
+            if (op === '+') return `${cur}+=${r};`;
+            if (op === '-') return `${cur}-=${r};`;
+            if (op === '*') return `${cur}*=${r};`;
+            if (op === '/') return `${cur}=Math.trunc(${cur}/${r});`;
+            if (op === '%') return `${cur}%=${r};`;
+            if (op === '&' || op === '|' || op === '^') return `${cur}=(${cur}|0)${op}(${r}|0);`;
+            return `${cur}=H.bin(${JSON.stringify(op)},${cur},${r});`;
           }
           if (node.a.k === 'Index') return `H.set(${this.genExpr(node.a.a)},${this.genExpr(node.a.b)},${r});`;
           if (node.a.k === 'Member') return `${this.genExpr(node.a.a)}.${this.var(node.text)}=${r};`;
@@ -164,7 +173,24 @@ const H={
           if (node.text === '..') return `{__lo:${this.genExpr(node.a)},__hi:${this.genExpr(node.b)}}`;
           if (node.text === 'and') return `(${this.genExpr(node.a)}?${this.genExpr(node.b)}:0)`;
           if (node.text === 'or') return `(${this.genExpr(node.a)}?1:${this.genExpr(node.b)})`;
-          return `H.bin(${JSON.stringify(node.text)},${this.genExpr(node.a)},${this.genExpr(node.b)})`;
+          const op = node.text;
+          const left = this.genExpr(node.a);
+          const right = this.genExpr(node.b);
+          if (op === '/') return `Math.trunc((${left})/(${right}))`;
+          if (op === '%') return `((${left})%(${right}))`;
+          const direct = {
+            '+': '(', '-': '(', '*': '(', '/': '(', '%': '(',
+            '==': '((', '!=': '((', '<': '((', '<=': '((', '>': '((', '>=': '((',
+            '&': '((', '|': '((', '^': '((', '<<': '((', '>>': '(('
+          }[op];
+          if (direct === '(') return `(${left}${op}${right})`;
+          if (direct === '((') {
+            const cmp = op === '==' ? '===' : op === '!=' ? '!==' : op === '<' ? '<' : op === '<=' ? '<=' : op === '>' ? '>' : op === '>=' ? '>=' : op;
+            if (op === '&' || op === '|' || op === '^') return `(((${left})|0)${op}((${right})|0))`;
+            if (op === '<<' || op === '>>') return `(((${left})|0)${op}((${right})&31))`;
+            return `((${left})${cmp}(${right})?1:0)`;
+          }
+          return `H.bin(${JSON.stringify(op)},${left},${right})`;
         case 'Unary':
           if (node.text === '-') return `(-${this.genExpr(node.a)})`;
           if (node.text === 'not') return `(${this.genExpr(node.a)}?0:1)`;
