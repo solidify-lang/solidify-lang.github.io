@@ -14,6 +14,33 @@
     return '';
   }
 
+  function walkNodes(node, fn) {
+    if (!node || typeof node !== 'object') return;
+    fn(node);
+    walkNodes(node.a, fn); walkNodes(node.b, fn); walkNodes(node.c, fn);
+    (node.kids || []).forEach(k => walkNodes(k, fn));
+  }
+  function containsCallTo(node, name) {
+    let found = false;
+    walkNodes(node, (n) => { if (n.k === 'Call' && n.a && n.a.text === name) found = true; });
+    return found;
+  }
+  function countVar(node, name) {
+    let c = 0;
+    walkNodes(node, (n) => { if (n.k === 'Name' && n.text === name) c++; });
+    return c;
+  }
+  function isPureArg(node) {
+    if (!node) return false;
+    switch (node.k) {
+      case 'IntLit': case 'FloatLit': case 'BoolLit': case 'StrLit': case 'Name': return true;
+      case 'Binary': return isPureArg(node.a) && isPureArg(node.b);
+      case 'Unary': case 'Lift': return isPureArg(node.a);
+      case 'Member': return isPureArg(node.a);
+      default: return false;
+    }
+  }
+
   class Turbo {
     constructor(image, host) {
       this.image = image;
@@ -21,7 +48,27 @@
       this.out = '';
       this.funcSrc = [];
       this.funcIndex = new Map();
+      this.envStack = [];
+      this.inlineSet = new Set();
+      this.inlineable = this.computeInlineable();
       this.build();
+    }
+
+    computeInlineable() {
+      const map = new Map();
+      if (!(typeof window !== 'undefined' && window.SolidifyTurboInline === true)) return map;
+      for (const f of this.image.funcs) {
+        const body = f.node.b;
+        if (!body || body.k !== 'Block' || !body.kids || body.kids.length !== 1) continue;
+        const st = body.kids[0];
+        if (st.k !== 'ReturnStmt' || !st.a) continue;
+        if (containsCallTo(st.a, f.name)) continue;
+        const params = (f.node.kids || []).map(p => p.text);
+        const uses = {};
+        for (const p of params) uses[p] = countVar(st.a, p);
+        map.set(f.name, { params, expr: st.a, uses });
+      }
+      return map;
     }
 
     build() {
@@ -130,10 +177,13 @@ const H={
         case 'LoopStmt': return `while(true){${this.genStmt(node.a)}}`;
         case 'ForStmt': {
           const it = this.genExpr(node.a);
-          if (node.b.k && node.b.k === 'Block' && false) {}
           const idx = this.var(node.text);
-          const declare = node.c ? `const ${this.var(node.c.text)}=Array.isArray(_it)?H.elem(_it,${idx}):${idx};` : '';
-          return `{const _it=${it};const _lo=Array.isArray(_it)?0:(_it.__lo||0);const _hi=Array.isArray(_it)?_it.length:(_it.__hi||0);for(let ${idx}=_lo;${idx}<_hi;${idx}++){${declare}${this.genStmt(node.b)}}}`;
+          const body = this.genStmt(node.b);
+          if (node.c) {
+            const val = this.var(node.c.text);
+            return `{const _it=${it};if(Array.isArray(_it)){for(let ${idx}=0;${idx}<_it.length;${idx}++){const ${val}=_it[${idx}];${body}}}else{for(let ${idx}=_it.__lo;${idx}<_it.__hi;${idx}++){const ${val}=${idx};${body}}}}`;
+          }
+          return `{const _it=${it};if(Array.isArray(_it)){for(let ${idx}I=0;${idx}I<_it.length;${idx}I++){const ${idx}=_it[${idx}I];${body}}}else{for(let ${idx}=_it.__lo;${idx}<_it.__hi;${idx}++){${body}}}}`;
         }
         case 'BreakStmt': return 'break;';
         case 'ContinueStmt': return 'continue;';
@@ -165,6 +215,9 @@ const H={
         case 'NoneLit': return '0';
         case 'Name': {
           if (node.text.startsWith('error.')) return '0';
+          for (let i = this.envStack.length - 1; i >= 0; i--) {
+            if (this.envStack[i].has(node.text)) return this.envStack[i].get(node.text);
+          }
           if (this.funcIndex.has(node.text)) return `f${this.funcIndex.get(node.text)}`;
           return this.var(node.text);
         }
@@ -207,14 +260,17 @@ const H={
               const s = args[0] ? this.genExpr(args[0]) : "''";
               return `(H.out+=${s}${n === '$println' ? '+"\\n"' : ''},0)`;
             }
-            if (n === '$write') return `H.write(${args[0] ? this.genExpr(args[0]) : '1'},${args[1] ? this.genExpr(args[1]) : "''"},${args[2] ? this.genExpr(args[2]) : '0'})`;
+            if (n === '$write') {
+              if (!args[1] || args[1].k !== 'StrLit') throw new Unsupported('$write with a non-literal buffer requires the bytecode VM');
+              return `H.write(${args[0] ? this.genExpr(args[0]) : '1'},${args[1] ? this.genExpr(args[1]) : "''"},${args[2] ? this.genExpr(args[2]) : '0'})`;
+            }
             if (n === '$exit') return `(function(){throw {exit:${a}}})()`;
             if (n === '$len') return `H.len(${a})`;
             if (n === '$add_wrap') return `((${args[0] ? this.genExpr(args[0]) : 0})|0)`;
             if (n === '$sub_wrap') return `((${args[0] ? this.genExpr(args[0]) : 0})-(${args[1] ? this.genExpr(args[1]) : 0})|0)`;
             if (n === '$mul_wrap') return `Math.imul(${args[0] ? this.genExpr(args[0]) : 0},${args[1] ? this.genExpr(args[1]) : 0})`;
-            if (n === '$peek8') return `H.str(${a}).charCodeAt(${args[1] ? this.genExpr(args[1]) : 0})||0`;
-            if (n === '$poke8') return '0';
+            if (n === '$peek8') throw new Unsupported('$peek8 requires the bytecode VM');
+            if (n === '$poke8' || n === '$poke32' || n === '$poke64' || n === '$peek32' || n === '$peek64' || n === '$alloc') throw new Unsupported(n + ' requires the bytecode VM');
             const qmap = { '$qalloc': 'qalloc', '$h': 'qh', '$x': 'qx', '$y': 'qy', '$z': 'qz', '$cnot': 'qcnot', '$measure': 'qmeasure', '$reset': 'qreset', '$qstate': 'qstate' };
             if (qmap[n.slice(1)] || qmap[n]) {
               const key = qmap[n] || qmap[n.slice(1)];
@@ -222,15 +278,42 @@ const H={
             }
             return '0';
           }
-          if (callee.k === 'Name') return `f${this.funcIndex.get(callee.text)}(${a})`;
+          if (callee.k === 'Name') {
+            const inl = this.inlineable.get(callee.text);
+            if (inl && !this.inlineSet.has(callee.text) && args.length === inl.params.length) {
+              let ok = true;
+              for (let i = 0; i < args.length; i++) {
+                const uses = inl.uses[inl.params[i]] || 0;
+                if (uses !== 1 && !isPureArg(args[i])) { ok = false; break; }
+                if (uses > 1 && !isPureArg(args[i])) { ok = false; break; }
+              }
+              if (ok) {
+                const argStrs = args.map(x => this.genExpr(x));
+                const env = new Map();
+                inl.params.forEach((p, i) => env.set(p, '(' + argStrs[i] + ')'));
+                this.inlineSet.add(callee.text);
+                this.envStack.push(env);
+                const out = this.genExpr(inl.expr);
+                this.envStack.pop();
+                this.inlineSet.delete(callee.text);
+                return '(' + out + ')';
+              }
+            }
+            return `f${this.funcIndex.get(callee.text)}(${a})`;
+          }
           if (callee.k === 'Member') {
             const owner = this.findOwner(callee.a.text);
             if (owner) return `f${this.funcIndex.get(owner + '.' + callee.text)}(${this.genExpr(callee.a)},${a})`;
           }
           return '0';
         }
-        case 'Member': return `(${this.genExpr(node.a)}).${this.var(node.text)}`;
-        case 'Index': return `H.elem(${this.genExpr(node.a)},${this.genExpr(node.b)})`;
+        case 'Member':
+          if (node.text === 'len') return `(${this.genExpr(node.a)}).length`;
+          return `(${this.genExpr(node.a)}).${this.var(node.text)}`;
+        case 'Index':
+          if (node.b && node.b.k === 'Binary' && node.b.text === '..') return `(${this.genExpr(node.a)}).slice(${this.genExpr(node.b.a)},${this.genExpr(node.b.b)})`;
+          if (node.a && node.a.k === 'StrLit') return `((${this.genExpr(node.a)}).charCodeAt(${this.genExpr(node.b)})||0)`;
+          return `(${this.genExpr(node.a)})[${this.genExpr(node.b)}]`;
         case 'ArrayLit': return `[${(node.kids || []).map(k => this.genExpr(k)).join(',')}]`;
         case 'StructLit': {
           const fields = (this.image.decls || []).find(d => d.text === node.text);
@@ -259,7 +342,7 @@ const H={
     }
   }
 
-  async function run(source, host) {
+  async function compileInternal(source, host) {
     const image = await S.prepare(source, host).then(prog => {
       const Compiler = window.SolidifyVM.Compiler;
       const c = new Compiler(prog);
@@ -267,13 +350,30 @@ const H={
       img.decls = prog.kids;
       return img;
     });
-    const turbo = new Turbo(image, host);
+    return new Turbo(image, host);
+  }
+
+  const cache = new Map();
+  async function compile(source, host) {
+    if (cache.has(source)) {
+      const t = cache.get(source);
+      t.host = host;
+      t.compiled.H.out = '';
+      return t;
+    }
+    const t = await compileInternal(source, host);
+    cache.set(source, t);
+    return t;
+  }
+
+  async function run(source, host, opts) {
+    const turbo = opts && opts.cache ? await compile(source, host) : await compileInternal(source, host);
     const value = turbo.run();
     host.writeStdout(turbo.compiled.H.out);
     return value;
   }
 
-  const api = { Turbo, run, Unsupported };
+  const api = { Turbo, run, compile, Unsupported };
   if (typeof window !== 'undefined') window.SolidifyTurbo = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();

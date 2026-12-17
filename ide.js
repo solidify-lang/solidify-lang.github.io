@@ -468,7 +468,7 @@
       let used = mode;
       if (mode === 'turbo') {
         try {
-          exit = await window.SolidifyTurbo.run(editor.value, host);
+          exit = await window.SolidifyTurbo.run(editor.value, host, { cache: true });
         } catch (e) {
           exit = await window.SolidifyVM.run(editor.value, host);
           used = 'bytecode (turbo fallback)';
